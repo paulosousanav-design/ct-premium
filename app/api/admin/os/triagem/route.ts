@@ -2,7 +2,9 @@ import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminUnidade } from '@/lib/admin-unidade'
 import { cabecalhosAuditoria, type AtorAuditoria } from '@/lib/auditoria-contexto'
+import { getGrupoEquipamento } from '@/lib/grupo-equipamento'
 import { registrarEventoSistema } from '@/lib/monitoramento'
+import { AVISO_GARANTIA_REVISAO, destinoStatusGarantia, ordemEmGarantia } from '@/lib/os-garantia'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -120,6 +122,7 @@ export async function GET(request: NextRequest) {
         modelo,
         numero_serie,
         defeito,
+        total,
         cliente_id,
         parceiro_id,
         clientes:cliente_id (
@@ -180,6 +183,19 @@ export async function GET(request: NextRequest) {
       })
     }
 
+    const fotosMap = new Map<number, number>()
+    if (ordemIds.length > 0) {
+      const { data: fotos, error: fotosError } = await supabase
+        .from('os_fotos')
+        .select('os_id')
+        .in('os_id', ordemIds)
+      if (fotosError) throw fotosError
+      for (const foto of fotos ?? []) {
+        const osId = Number(foto.os_id)
+        fotosMap.set(osId, (fotosMap.get(osId) ?? 0) + 1)
+      }
+    }
+
     const { data: parceirosData, error: parceirosError } = await supabase
       .from('parceiros')
       .select(`
@@ -210,6 +226,8 @@ export async function GET(request: NextRequest) {
     const ordens = await Promise.all(
       ordensBase.map(async (ordem) => ({
         ...ordem,
+        fotos_count: fotosMap.get(ordem.id) ?? 0,
+        grupo_equipamento: getGrupoEquipamento(ordem.categorias?.nome ?? null),
         tecnico_resposta: historicoTecnicoMap.get(ordem.id) ?? null,
         tecnico_sugeridos: await sugerirTecnicos(
           ordem.clientes ?? null,
@@ -320,6 +338,8 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ ok: true })
     }
 
+    const temGarantia = await colunaExiste(supabase, 'ordens_servico', 'garantia')
+    const temGarantidor = await colunaExiste(supabase, 'ordens_servico', 'garantidor_id')
     let osAtualQuery = supabase
       .from('ordens_servico')
       .select('id, status, prioridade, parceiro_id, tecnico_avulso_nome')
@@ -365,9 +385,33 @@ export async function PATCH(request: NextRequest) {
       parceiro = parceiroData
     }
 
-    const novoStatus =
+    let garantiaMarcada: boolean | null = null
+    let garantidorMarcado: number | null = null
+    if (temGarantia || temGarantidor) {
+      const camposExtras = [temGarantia ? 'garantia' : '', temGarantidor ? 'garantidor_id' : ''].filter(Boolean).join(', ')
+      const { data: extraGarantia } = await supabase
+        .from('ordens_servico')
+        .select(camposExtras)
+        .eq('id', osId)
+        .maybeSingle()
+      const linhaGarantia = extraGarantia as { garantia?: boolean | null; garantidor_id?: number | null } | null
+      garantiaMarcada = linhaGarantia?.garantia ?? null
+      garantidorMarcado = linhaGarantia?.garantidor_id ?? null
+    }
+
+    const garantia = ordemEmGarantia({
+      garantia: garantiaMarcada,
+      garantidorId: garantidorMarcado,
+    })
+    const statusCalculado =
       statusSolicitado ??
       (parceiroId && osAtual.status === 'NOVA' ? 'EM_TRIAGEM' : osAtual.status)
+    const novoStatus = statusSolicitado
+      ? destinoStatusGarantia(statusCalculado ?? osAtual.status ?? 'NOVA', garantia)
+      : statusCalculado
+    const avisoGarantia = statusSolicitado === 'AGUARDANDO_APROVACAO' && novoStatus === 'AGUARDANDO_REVISAO'
+      ? AVISO_GARANTIA_REVISAO
+      : ''
 
     const updatePayload: Record<string, unknown> = {
       status: novoStatus,
@@ -399,13 +443,13 @@ export async function PATCH(request: NextRequest) {
       prioridade_nova: osAtual.prioridade,
       descricao: parceiroId
         ? `Tecnico externo atribuido: ${nomeTecnico}`
-        : `Status alterado para ${novoStatus}${novoStatus === 'PRONTO_AGUARDANDO_ENTREGA' ? '. Orcamento aprovado automaticamente.' : ''}`,
+        : avisoGarantia || `Status alterado para ${novoStatus}${novoStatus === 'PRONTO_AGUARDANDO_ENTREGA' ? '. Orcamento aprovado automaticamente.' : ''}`,
       responsavel: `${auth.nome} (${auth.email})`,
     })
 
     if (historicoError) throw historicoError
 
-    return NextResponse.json({ ok: true })
+    return NextResponse.json({ ok: true, aviso: avisoGarantia || undefined, status: novoStatus })
   } catch (error) {
     console.error('Erro ao atribuir tecnico:', error)
     await registrarEventoSistema({ error, modulo: 'TRIAGEM_OS', gravidade: 'CRITICO', request })
@@ -663,39 +707,6 @@ function resolverCidadeConhecida(entidade?: EntidadeComCoordenadas | null) {
   return cidadesConhecidas[`${normalizar(cidade)}-${estado}`] ?? null
 }
 
-function getGrupoEquipamento(categoriaNome?: string | null) {
-  const categoria = normalizar(categoriaNome)
-
-  if (['televisor', 'tv', 'som', 'audio', 'video', 'home theater'].some((item) => categoria.includes(item))) {
-    return 'LINHA_MARROM'
-  }
-
-  if (
-    [
-      'lavadora',
-      'lava e seca',
-      'refrigerador',
-      'geladeira',
-      'freezer',
-      'ar-condicionado',
-      'ar condicionado',
-      'micro-ondas',
-      'microondas',
-      'cooktop',
-      'forno',
-      'adega',
-    ].some((item) => categoria.includes(normalizar(item)))
-  ) {
-    return 'LINHA_BRANCA'
-  }
-
-  if (['informatica', 'computador', 'notebook', 'desktop', 'impressora', 'rede'].some((item) => categoria.includes(item))) {
-    return 'INFORMATICA'
-  }
-
-  return 'GERAIS'
-}
-
 function tecnicoAtendeGrupo(parceiro: Parceiro, grupo: string) {
   const especialidades = normalizarEspecialidades(parceiro.especialidades)
   if (especialidades.length === 0) return true
@@ -730,6 +741,7 @@ const especialidadesPorGrupo: Record<string, string[]> = {
     'micro ondas',
     'microondas',
     'cooktop',
+    'fogao',
     'forno',
     'adega',
   ].map(normalizar),

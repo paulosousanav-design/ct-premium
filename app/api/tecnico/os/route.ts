@@ -1,4 +1,5 @@
 import { lerSessaoTecnico, tecnicoSessionCookie } from '@/lib/tecnico-auth'
+import { requireAdminUser } from '@/lib/admin-auth'
 import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
 
@@ -165,6 +166,8 @@ export async function GET(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   try {
     const body = await request.json().catch(() => null)
+    const admin = await requireAdminUser(request)
+    const nomeAdmin = admin.ok ? `${admin.nome} (${admin.email})` : ''
     const tecnicoId = Number(body?.tecnicoId) || getTecnicoId(request)
     const osId = Number(body?.osId)
     const tipo = String(body?.tipo ?? 'ATENDIMENTO').trim().toUpperCase()
@@ -226,8 +229,8 @@ export async function PATCH(request: NextRequest) {
         status_novo: osAtual.status,
         prioridade_anterior: osAtual.prioridade,
         prioridade_nova: osAtual.prioridade,
-        descricao: `${osAtual.numero_os ?? `OS #${osId}`} agendada para ${dataAgenda.toLocaleString('pt-BR')}.`,
-        responsavel: nomeTecnico,
+        descricao: `${osAtual.numero_os ?? `OS #${osId}`} agendada para ${dataAgenda.toLocaleString('pt-BR')}.${nomeAdmin ? ' Alterado pelo administrativo no portal do tecnico.' : ''}`,
+        responsavel: nomeAdmin || nomeTecnico,
       })
 
       if (historicoError) throw historicoError
@@ -316,8 +319,8 @@ export async function PATCH(request: NextRequest) {
       status_novo: status,
       prioridade_anterior: osAtual.prioridade,
       prioridade_nova: osAtual.prioridade,
-      descricao: resumo,
-      responsavel: nomeTecnico,
+      descricao: `${resumo}${nomeAdmin ? ' | Alterado pelo administrativo no portal do tecnico.' : ''}`,
+      responsavel: nomeAdmin || nomeTecnico,
     })
 
     if (historicoError) throw historicoError

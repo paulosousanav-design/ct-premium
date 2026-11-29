@@ -5,6 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import QRCode from 'qrcode'
 import { linkMapa, linkWhatsApp } from '@/lib/tecnico-contato'
+import { adminFetch } from '@/lib/admin-fetch'
 import { type ChangeEvent, type CSSProperties, type FormEvent, useCallback, useEffect, useState } from 'react'
 
 type OSItem = {
@@ -93,6 +94,7 @@ type FiltroPagamento = 'TODOS' | 'PENDENTE' | 'AGUARDANDO_NF' | 'A_RECEBER' | 'P
 
 export default function PainelTecnicoPage() {
   const [tecnicoId] = useState(() => getTecnicoId())
+  const [visaoAdmin, setVisaoAdmin] = useState(false)
   const [tecnicoLogado, setTecnicoLogado] = useState<TecnicoLogado | null>(null)
   const [ordens, setOrdens] = useState<OSItem[]>([])
   const [documentos, setDocumentos] = useState<DocumentoTecnico[]>([])
@@ -205,6 +207,12 @@ export default function PainelTecnicoPage() {
       setLoading(false)
     }
   }, [carregarAlertaAcademia, carregarDocumentos, carregarSessao, tecnicoId])
+
+  useEffect(() => {
+    adminFetch('/api/admin/me').then((response) => {
+      if (response.ok) setVisaoAdmin(true)
+    }).catch(() => undefined)
+  }, [])
 
   useEffect(() => {
     void Promise.resolve().then(carregarOrdens)
@@ -410,7 +418,7 @@ export default function PainelTecnicoPage() {
   }
 
   async function salvarAgendaSistema(osId: number, dataHora: string) {
-    const response = await fetch('/api/tecnico/os', {
+    const response = await adminFetch('/api/tecnico/os', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -457,6 +465,11 @@ export default function PainelTecnicoPage() {
             {!tecnicoId && <button type="button" onClick={() => setMostrarCracha((atual) => !atual)} className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold transition ${mostrarCracha ? 'bg-orange-500 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}`}>Crachá digital</button>}
           </nav>
         </header>
+        {visaoAdmin && (
+          <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">
+            Você está vendo este portal como administrativo. O status que alterar fica no seu nome.
+          </p>
+        )}
 
         {erro && <div className="rounded-xl bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{erro}</div>}
 

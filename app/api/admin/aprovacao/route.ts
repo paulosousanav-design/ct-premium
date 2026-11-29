@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminUnidade } from '@/lib/admin-unidade'
 import { cabecalhosAuditoria, type AtorAuditoria } from '@/lib/auditoria-contexto'
+import { AVISO_GARANTIA_REVISAO, ordemEmGarantia } from '@/lib/os-garantia'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -91,7 +92,7 @@ export async function POST(request: NextRequest) {
 
     const supabase = db(request, auth)
     const { data: ordem, error: ordemError } = await supabase.from('ordens_servico')
-      .select('id, status, prioridade, orcamento_status, parceiro_id, tecnico_avulso_nome').eq('id', id).eq('unidade_id', auth.unidadeId).maybeSingle()
+      .select('id, status, prioridade, orcamento_status, parceiro_id, tecnico_avulso_nome, garantia, garantidor_id').eq('id', id).eq('unidade_id', auth.unidadeId).maybeSingle()
     if (ordemError) throw ordemError
     if (!ordem) return NextResponse.json({ error: 'OS nao encontrada nesta unidade.' }, { status: 404 })
 
@@ -138,6 +139,18 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    let bloqueadoCliente = false
+    if (acao === 'ENVIAR_CLIENTE' && ordemEmGarantia({
+      garantia: (ordem as { garantia?: boolean | null }).garantia,
+      garantidorId: (ordem as { garantidor_id?: number | null }).garantidor_id,
+    })) {
+      statusNovo = 'AGUARDANDO_REVISAO'
+      historicoAcao = 'ORCAMENTO_MANTIDO_REVISAO'
+      descricao = AVISO_GARANTIA_REVISAO
+      update = { status: statusNovo, orcamento_status: ordem.orcamento_status ?? 'PENDENTE' }
+      bloqueadoCliente = true
+    }
+
     const { error: updateError } = await supabase.from('ordens_servico').update(update).eq('id', id).eq('unidade_id', auth.unidadeId)
     if (updateError) throw updateError
     const { error: historicoError } = await supabase.from('os_historico').insert({
@@ -145,7 +158,7 @@ export async function POST(request: NextRequest) {
       prioridade_anterior: prioridade, prioridade_nova: prioridade, descricao, responsavel,
     })
     if (historicoError) throw historicoError
-    return NextResponse.json({ ok: true })
+    return NextResponse.json({ ok: true, bloqueadoCliente, aviso: bloqueadoCliente ? AVISO_GARANTIA_REVISAO : undefined })
   } catch (error) {
     return respostaErro(error, 'Erro ao atualizar o orcamento.')
   }

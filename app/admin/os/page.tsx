@@ -9,7 +9,18 @@ import {
   useState,
 } from 'react'
 import { useRouter } from 'next/navigation'
+import { getGrupoEquipamento } from '@/lib/grupo-equipamento'
 import { adminFetch } from '@/lib/admin-fetch'
+import {
+  abrirWhatsApp,
+  atendimentoGarantiaOuSeguro,
+  confirmacaoClientePronta,
+  juntarEndereco,
+  mensagemAberturaCliente,
+  mensagemAprovacaoCliente,
+  mensagemTecnico,
+  statusRecebeAvisoAbertura,
+} from '@/lib/whatsapp-os'
 
 type Categoria = {
   id: number
@@ -44,8 +55,11 @@ type OrdemServico = {
   marca_nome?: string | null
   tecnico_nome?: string | null
   tecnico_whatsapp?: string | null
+  fotos_count?: number
+  total?: number | string | null
   tecnico_resposta?: TecnicoResposta | null
   tecnico_sugeridos?: TecnicoSugerido[]
+  grupo_equipamento?: string | null
 }
 
 type TecnicoResposta = {
@@ -126,6 +140,9 @@ type OrdemServicoTriagemApi = {
   numero_serie?: string | null
   defeito: string | null
   parceiro_id: number | null
+  fotos_count?: number
+  total?: number | string | null
+  grupo_equipamento?: string | null
   clientes?: {
     nome: string | null
     whatsapp: string | null
@@ -226,6 +243,14 @@ const STATUS_BOARD = [
   { value: 'CRITICA', label: 'Críticas', accent: 'bg-red-500' },
 ] as const
 
+const GRUPOS_FILTRO = [
+  { value: 'TODAS', label: 'Todas as linhas' },
+  { value: 'LINHA_BRANCA', label: 'Linha branca' },
+  { value: 'LINHA_MARROM', label: 'Linha marrom' },
+  { value: 'INFORMATICA', label: 'Informática' },
+  { value: 'GERAIS', label: 'Gerais' },
+] as const
+
 const ORIGEM_FILTROS = [
   { value: 'TODAS', label: 'Todas origens' },
   { value: 'PORTAL_CLIENTE', label: 'Portal Cliente' },
@@ -261,6 +286,7 @@ export default function OrdensServicoPage() {
   const [mostrarFormulario, setMostrarFormulario] = useState(false)
   const [erro, setErro] = useState('')
   const [mensagem, setMensagem] = useState('')
+  const [linkAberturaCriada, setLinkAberturaCriada] = useState<{ href: string, rotulo: string } | null>(null)
   const [clienteSelecionado, setClienteSelecionado] = useState<ClienteSugestao | null>(null)
   const [clientesSugeridos, setClientesSugeridos] = useState<ClienteSugestao[]>([])
   const [buscandoClientes, setBuscandoClientes] = useState(false)
@@ -272,6 +298,7 @@ export default function OrdensServicoPage() {
   const [statusFiltro, setStatusFiltro] = useState(() => lerFiltroInicialDaOs().status)
   const [filaFiltro, setFilaFiltro] = useState(() => lerFiltroInicialDaOs().fila)
   const [origemFiltro, setOrigemFiltro] = useState('TODAS')
+  const [grupoFiltro, setGrupoFiltro] = useState('TODAS')
   const [cidadeFiltro, setCidadeFiltro] = useState('TODAS')
   const [notificacoesAberta, setNotificacoesAberta] = useState(false)
   const [empresasDestino, setEmpresasDestino] = useState<EmpresaDestino[]>([])
@@ -387,11 +414,12 @@ export default function OrdensServicoPage() {
       const bateStatus = statusFiltro === 'TODAS' || os.status === statusFiltro
       const bateFila = filaFiltro !== 'sem-tecnico' || getDiasSemTecnico(os) >= 3
       const bateOrigem = origemFiltro === 'TODAS' || getOrigemOsVisual(os) === origemFiltro
+      const bateGrupo = grupoFiltro === 'TODAS' || os.grupo_equipamento === grupoFiltro
       const bateCidade = cidadeFiltro === 'TODAS' || os.cliente_cidade === cidadeFiltro
 
-      return bateBusca && bateStatus && bateFila && bateOrigem && bateCidade
+      return bateBusca && bateStatus && bateFila && bateOrigem && bateGrupo && bateCidade
     })
-  }, [ordens, busca, statusFiltro, filaFiltro, origemFiltro, cidadeFiltro])
+  }, [ordens, busca, statusFiltro, filaFiltro, origemFiltro, grupoFiltro, cidadeFiltro])
 
   const cidadesDisponiveis = useMemo(() => {
     return Array.from(
@@ -495,6 +523,9 @@ export default function OrdensServicoPage() {
         marca_nome: item.marcas?.nome ?? null,
         tecnico_nome: getNomeTecnico(item.parceiros),
         tecnico_whatsapp: item.parceiros?.whatsapp ?? null,
+        fotos_count: item.fotos_count ?? 0,
+        total: item.total ?? null,
+        grupo_equipamento: item.grupo_equipamento || getGrupoEquipamento(item.categorias?.nome ?? null),
         tecnico_resposta: item.tecnico_resposta ?? null,
         tecnico_sugeridos: item.tecnico_sugeridos ?? [],
       }))
@@ -678,6 +709,7 @@ export default function OrdensServicoPage() {
     e.preventDefault()
     setErro('')
     setMensagem('')
+    setLinkAberturaCriada(null)
     setSalvando(true)
 
     try {
@@ -719,6 +751,40 @@ export default function OrdensServicoPage() {
 
       if (!osCriada?.id) throw new Error('A OS foi criada, mas o ID não retornou.')
 
+      const categoriaNome = categorias.find((item) => String(item.id) === form.categoriaId)?.nome ?? ''
+      const marcaNome = marcas.find((item) => String(item.id) === form.marcaId)?.nome ?? ''
+      const enderecoCriado = juntarEndereco({
+        logradouro: form.rua,
+        numero: form.numero,
+        bairro: form.bairro,
+        cidade: form.cidade,
+        estado: form.estado,
+        cep: form.cep,
+      })
+      const garantiaCriada = form.garantia === 'SIM'
+      const hrefAbertura = abrirWhatsApp(form.whatsapp, mensagemAberturaCliente({
+        garantia: garantiaCriada,
+        nome: form.nomeCliente,
+        numeroOs: numeroOS ? String(numeroOS) : null,
+        equipamento: [categoriaNome, marcaNome, form.modelo].filter(Boolean).join(' / '),
+        defeito: form.defeito,
+        endereco: enderecoCriado,
+        fotos: 0,
+      }))
+      const aberturaPronta = garantiaCriada
+        ? confirmacaoClientePronta({
+          nome: form.nomeCliente,
+          endereco: enderecoCriado,
+          defeito: form.defeito,
+          whatsapp: form.whatsapp,
+        })
+        : Boolean(hrefAbertura)
+      setLinkAberturaCriada(aberturaPronta && hrefAbertura
+        ? {
+          href: hrefAbertura,
+          rotulo: garantiaCriada ? 'Enviar confirmação ao cliente' : 'Avisar cliente no WhatsApp',
+        }
+        : null)
       setMensagem(`OS criada com sucesso: ${numeroOS}`)
       setForm(formInicial)
       setFotos([])
@@ -775,7 +841,7 @@ export default function OrdensServicoPage() {
       const data = await response.json().catch(() => null)
       if (!response.ok) throw new Error(data?.error ?? 'Erro ao atualizar status.')
 
-      setMensagem('Status atualizado com sucesso.')
+      setMensagem(data?.aviso || 'Status atualizado com sucesso.')
       await carregarDados()
     } catch (err) {
       setErro(formatarErro(err, 'Erro ao atualizar status.'))
@@ -921,7 +987,17 @@ export default function OrdensServicoPage() {
 
         {mensagem && (
           <div className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-            {mensagem}
+            <p>{mensagem}</p>
+            {mensagem.startsWith('OS criada') && linkAberturaCriada && (
+              <a
+                href={linkAberturaCriada.href}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-3 inline-flex rounded-lg bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800"
+              >
+                {linkAberturaCriada.rotulo}
+              </a>
+            )}
           </div>
         )}
 
@@ -1415,6 +1491,19 @@ export default function OrdensServicoPage() {
               </select>
 
               <select
+                value={grupoFiltro}
+                onChange={(e) => setGrupoFiltro(e.target.value)}
+                aria-label="Filtrar por linha"
+                className="rounded-lg border border-slate-300 px-4 py-2 outline-none focus:border-orange-500"
+              >
+                {GRUPOS_FILTRO.map((grupo) => (
+                  <option key={grupo.value} value={grupo.value}>
+                    {grupo.label}
+                  </option>
+                ))}
+              </select>
+
+              <select
                 value={cidadeFiltro}
                 onChange={(e) => setCidadeFiltro(e.target.value)}
                 aria-label="Filtrar por cidade"
@@ -1564,11 +1653,15 @@ export default function OrdensServicoPage() {
                             href={criarLinkWhatsAppTecnico(os)}
                             target="_blank"
                             rel="noreferrer"
+                            title="Enviar OS, endereço e mapa ao técnico"
                             className="inline-flex items-center justify-center rounded-lg bg-emerald-600 px-3 py-2 text-xs font-medium text-white transition hover:bg-emerald-700"
                           >
                             WhatsApp técnico
                           </a>
                         )}
+                        <BotaoAvisoCliente os={os} />
+                        <BotaoAprovacaoCliente os={os} />
+                        <BotaoVerTecnico os={os} />
 
                         <span className="text-xs text-slate-500">
                           {new Date(os.created_at).toLocaleString('pt-BR')}
@@ -1820,9 +1913,10 @@ function KanbanOSBoard({
                   href={criarLinkWhatsAppTecnico(os)}
                   target="_blank"
                   rel="noreferrer"
+                  title="Enviar OS, endereço e mapa ao técnico"
                   className="rounded-md bg-emerald-600 px-2 py-1.5 text-center text-[11px] font-medium text-white"
                 >
-                  WhatsApp
+                  Técnico
                 </a>
               ) : (
                 <button
@@ -1830,10 +1924,13 @@ function KanbanOSBoard({
                   disabled
                   className="rounded-md bg-slate-200 px-2 py-1.5 text-[11px] font-medium text-slate-400"
                 >
-                  WhatsApp
+                  Técnico
                 </button>
               )}
             </div>
+            <BotaoAvisoCliente os={os} className="mt-1.5 block w-full" />
+            <BotaoAprovacaoCliente os={os} className="mt-1.5 block w-full" />
+            <BotaoVerTecnico os={os} className="mt-1.5 block w-full" />
             {os.status === 'EM_TRIAGEM' && (
               <button type="button" onClick={() => onTransferir(os)} className="mt-1.5 w-full rounded-md border border-orange-300 bg-orange-50 px-2 py-1.5 text-[11px] font-bold text-orange-800 hover:bg-orange-100">
                 Transferir OS
@@ -1996,9 +2093,10 @@ function KanbanOSBoard({
                         href={criarLinkWhatsAppTecnico(os)}
                         target="_blank"
                         rel="noreferrer"
+                        title="Enviar OS, endereço e mapa ao técnico"
                         className="inline-flex items-center justify-center rounded-lg bg-emerald-600 px-3 py-2 text-xs font-medium text-white transition hover:bg-emerald-700"
                       >
-                        WhatsApp
+                        Técnico
                       </a>
                     ) : (
                       <button
@@ -2006,10 +2104,13 @@ function KanbanOSBoard({
                         disabled
                         className="rounded-lg bg-slate-200 px-3 py-2 text-xs font-medium text-slate-400"
                       >
-                        WhatsApp
+                        Técnico
                       </button>
                     )}
                   </div>
+                  <BotaoAvisoCliente os={os} className="mt-2 block w-full" />
+                  <BotaoAprovacaoCliente os={os} className="mt-2 block w-full" />
+                  <BotaoVerTecnico os={os} className="mt-2 block w-full" />
                 </article>
               ))}
 
@@ -2204,13 +2305,7 @@ function getTermoBuscaCliente(cpfCnpj: string, nomeCliente: string, whatsappClie
 }
 
 function formatarEnderecoCliente(cliente: OrdemServicoTriagemApi['clientes']) {
-  if (!cliente) return null
-
-  const linha1 = [cliente.logradouro, cliente.numero].filter(Boolean).join(', ')
-  const linha2 = [cliente.bairro, cliente.cidade, cliente.estado].filter(Boolean).join(' / ')
-  const endereco = [linha1, linha2, cliente.cep].filter(Boolean).join(' - ')
-
-  return endereco || null
+  return juntarEndereco(cliente) || null
 }
 
 function getNomeTecnico(tecnico: OrdemServicoTriagemApi['parceiros']) {
@@ -2254,29 +2349,124 @@ function formatarLocalidadeTecnico(tecnico: TecnicoSugerido) {
 }
 
 function criarLinkWhatsAppTecnico(os: OrdemServico) {
-  const telefone = String(os.tecnico_whatsapp ?? '').replace(/\D/g, '')
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : ''
   const linkChamado =
     os.numero_os && os.parceiro_id
       ? `${baseUrl}/tecnico/chamado?os=${encodeURIComponent(os.numero_os)}&tecnico=${os.parceiro_id}`
       : ''
-  const mensagem = [
-    `Olá, ${os.tecnico_nome ?? 'técnico'}.`,
-    `Você recebeu um chamado para análise: ${os.numero_os ?? `OS #${os.id}`}.`,
-    `Cliente: ${os.cliente_nome ?? '-'}`,
-    `Endereço: ${os.cliente_endereco ?? '-'}`,
-    `Equipamento: ${[os.categoria_nome, os.marca_nome, os.modelo].filter(Boolean).join(' / ') || '-'}`,
-    `Defeito informado: ${os.defeito ?? '-'}`,
-    '',
-    'Link para aceitar ou recusar:',
+  return abrirWhatsApp(os.tecnico_whatsapp, mensagemTecnico({
+    tecnicoNome: os.tecnico_nome,
+    numeroOs: os.numero_os ?? `OS #${os.id}`,
+    clienteNome: os.cliente_nome,
+    endereco: os.cliente_endereco,
+    equipamento: [os.categoria_nome, os.marca_nome, os.modelo].filter(Boolean).join(' / '),
+    defeito: os.defeito,
     linkChamado,
-    '',
-    'Painel do tecnico:',
-    `${baseUrl}/tecnico/painel`,
-    'Acesse seu painel técnico para aceitar ou recusar o atendimento.',
-  ].join('\n')
+    linkPainel: `${baseUrl}/tecnico/painel`,
+  }))
+}
 
-  return `https://wa.me/55${telefone}?text=${encodeURIComponent(mensagem)}`
+function linkAvisoCliente(os: OrdemServico) {
+  return abrirWhatsApp(os.cliente_whatsapp, mensagemAberturaCliente({
+    garantia: atendimentoGarantiaOuSeguro(os.garantia, os.origem_os),
+    nome: os.cliente_nome,
+    numeroOs: os.numero_os,
+    equipamento: [os.categoria_nome, os.marca_nome, os.modelo].filter(Boolean).join(' / '),
+    defeito: os.defeito,
+    endereco: os.cliente_endereco,
+    fotos: os.fotos_count ?? 0,
+  }))
+}
+
+function BotaoAvisoCliente({ os, className = 'block w-full' }: { os: OrdemServico, className?: string }) {
+  if (!statusRecebeAvisoAbertura(os.status)) return null
+  const garantia = atendimentoGarantiaOuSeguro(os.garantia, os.origem_os)
+  const temWhatsapp = Boolean(abrirWhatsApp(os.cliente_whatsapp))
+  if (!garantia && !temWhatsapp) return null
+  const pronto = garantia
+    ? confirmacaoClientePronta({
+      nome: os.cliente_nome,
+      endereco: os.cliente_endereco,
+      defeito: os.defeito,
+      whatsapp: os.cliente_whatsapp,
+    })
+    : temWhatsapp
+  const rotulo = garantia ? 'Confirmar cliente' : 'Avisar cliente'
+  const motivo = !temWhatsapp
+    ? 'Cliente sem WhatsApp cadastrado.'
+    : 'Preencha nome, endereço e defeito antes de confirmar com o cliente.'
+  if (!pronto) {
+    return (
+      <button type="button" disabled title={motivo} className={`${className} cursor-not-allowed rounded-lg bg-slate-200 px-3 py-2 text-xs font-medium text-slate-400`}>
+        {rotulo}
+      </button>
+    )
+  }
+  return (
+    <a
+      href={linkAvisoCliente(os)}
+      target="_blank"
+      rel="noreferrer"
+      title={garantia ? 'Enviar confirmação da OS ao cliente' : 'Avisar o cliente que a OS foi aberta'}
+      className={`${className} rounded-lg bg-sky-700 px-3 py-2 text-center text-xs font-medium text-white hover:bg-sky-800`}
+    >
+      {rotulo}
+    </a>
+  )
+}
+
+function linkAprovacaoCliente(os: OrdemServico) {
+  const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3020'
+  const url = new URL('/consulta', baseUrl)
+  if (os.numero_os) url.searchParams.set('os', os.numero_os)
+  if (os.cliente_whatsapp) url.searchParams.set('whatsapp', os.cliente_whatsapp)
+  const valor = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(os.total ?? 0) || 0)
+  return abrirWhatsApp(os.cliente_whatsapp, mensagemAprovacaoCliente({
+    nome: os.cliente_nome,
+    numeroOs: os.numero_os,
+    equipamento: [os.categoria_nome, os.marca_nome, os.modelo].filter(Boolean).join(' / '),
+    valor,
+    garantia: os.garantia === true,
+    linkConsulta: url.toString(),
+  }))
+}
+
+function BotaoAprovacaoCliente({ os, className = 'block w-full' }: { os: OrdemServico, className?: string }) {
+  if (os.status !== 'AGUARDANDO_APROVACAO' || atendimentoGarantiaOuSeguro(os.garantia, os.origem_os)) return null
+  const href = linkAprovacaoCliente(os)
+  if (!href) {
+    return (
+      <button type="button" disabled title="Cliente sem WhatsApp cadastrado." className={`${className} cursor-not-allowed rounded-lg bg-slate-200 px-3 py-2 text-xs font-medium text-slate-400`}>
+        Cliente
+      </button>
+    )
+  }
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      title="Enviar ao cliente o link para aprovar ou recusar"
+      className={`${className} rounded-lg bg-blue-600 px-3 py-2 text-center text-xs font-medium text-white hover:bg-blue-700`}
+    >
+      Cliente
+    </a>
+  )
+}
+
+function BotaoVerTecnico({ os, className = 'block w-full' }: { os: OrdemServico, className?: string }) {
+  if (!os.parceiro_id) return null
+  return (
+    <a
+      href={`/tecnico/painel?tecnico=${os.parceiro_id}`}
+      target="_blank"
+      rel="noreferrer"
+      title="Abrir a fila deste técnico com o seu acesso administrativo"
+      className={`${className} rounded-lg border border-slate-300 bg-white px-3 py-2 text-center text-xs font-medium text-slate-700 hover:bg-slate-50`}
+    >
+      Ver técnico
+    </a>
+  )
 }
 
 function SectionTitle({ title }: { title: string }) {

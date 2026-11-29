@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminEscopoGerencial } from '@/lib/admin-unidade'
+import { AVISO_GARANTIA_REVISAO, destinoStatusGarantia, ordemEmGarantia } from '@/lib/os-garantia'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -133,7 +134,7 @@ export async function PATCH(request: NextRequest) {
     const statusNovo = String(body?.status ?? '').trim().toUpperCase()
     if (!id || !statusNovo) return NextResponse.json({ error: 'OS ou status invalido.' }, { status: 400 })
     const supabase = db()
-    let ordemQuery = supabase.from('ordens_servico').select('id, numero_os, status, prioridade, unidade_id, parceiro_id, tecnico_avulso_nome').eq('id', id)
+    let ordemQuery = supabase.from('ordens_servico').select('id, numero_os, status, prioridade, unidade_id, parceiro_id, tecnico_avulso_nome, garantia, garantidor_id').eq('id', id)
     ordemQuery = escopo(ordemQuery, auth.unidadeId, auth.unidadesPermitidas)
     const { data: ordem, error } = await ordemQuery.maybeSingle()
     if (error) throw error
@@ -148,9 +149,17 @@ export async function PATCH(request: NextRequest) {
       )
     }
     const statusAnterior = String(ordem.status ?? 'NOVA')
-    if (statusAnterior === statusNovo) return NextResponse.json({ ok: true })
-    const update: Record<string, unknown> = { status: statusNovo }
-    if (statusNovo === 'PRONTO_AGUARDANDO_ENTREGA') {
+    const garantia = ordemEmGarantia({
+      garantia: (ordem as { garantia?: boolean | null }).garantia,
+      garantidorId: (ordem as { garantidor_id?: number | null }).garantidor_id,
+    })
+    const statusAplicado = destinoStatusGarantia(statusNovo, garantia)
+    const avisoGarantia = statusNovo === 'AGUARDANDO_APROVACAO' && statusAplicado === 'AGUARDANDO_REVISAO'
+      ? AVISO_GARANTIA_REVISAO
+      : ''
+    if (statusAnterior === statusAplicado) return NextResponse.json({ ok: true, aviso: avisoGarantia || undefined })
+    const update: Record<string, unknown> = { status: statusAplicado }
+    if (statusAplicado === 'PRONTO_AGUARDANDO_ENTREGA') {
       update.orcamento_status = 'APROVADO'
       update.orcamento_resposta_em = new Date().toISOString()
     }
@@ -158,13 +167,13 @@ export async function PATCH(request: NextRequest) {
     if (updateError) throw updateError
     const prioridade = String(ordem.prioridade ?? 'NORMAL')
     const { error: historicoError } = await supabase.from('os_historico').insert({
-      os_id: id, acao: 'ALTERACAO_STATUS', status_anterior: statusAnterior, status_novo: statusNovo,
+      os_id: id, acao: 'ALTERACAO_STATUS', status_anterior: statusAnterior, status_novo: statusAplicado,
       prioridade_anterior: prioridade, prioridade_nova: prioridade,
-      descricao: `Status alterado de ${statusAnterior} para ${statusNovo}${statusNovo === 'PRONTO_AGUARDANDO_ENTREGA' ? '. Orcamento aprovado automaticamente.' : ''}`,
+      descricao: avisoGarantia || `Status alterado de ${statusAnterior} para ${statusAplicado}${statusAplicado === 'PRONTO_AGUARDANDO_ENTREGA' ? '. Orcamento aprovado automaticamente.' : ''}`,
       responsavel: `${auth.nome} (${auth.email})`,
     })
     if (historicoError) throw historicoError
-    return NextResponse.json({ ok: true })
+    return NextResponse.json({ ok: true, aviso: avisoGarantia || undefined, status: statusAplicado })
   } catch (error) {
     return respostaErro(error, 'Erro ao atualizar o status da OS.')
   }

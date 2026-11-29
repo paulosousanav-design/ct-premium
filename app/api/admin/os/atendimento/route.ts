@@ -4,6 +4,7 @@ import { requireAdminUnidade } from '@/lib/admin-unidade'
 import { calcularRentabilidade } from '@/lib/calculos-rentabilidade'
 import { somarCustosRateadosPorOs } from '@/lib/calculos-rotas'
 import { cabecalhosAuditoria, type AtorAuditoria } from '@/lib/auditoria-contexto'
+import { AVISO_GARANTIA_REVISAO } from '@/lib/os-garantia'
 import { registrarEventoSistema } from '@/lib/monitoramento'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -750,7 +751,14 @@ export async function PATCH(request: NextRequest) {
 
     const body = await request.json().catch(() => null)
     const osId = Number(body?.osId)
-    const statusFinal = String(body?.status ?? '').trim().toUpperCase()
+    let statusFinal = String(body?.status ?? '').trim().toUpperCase()
+    const statusPedido = statusFinal
+    if (statusFinal === 'AGUARDANDO_APROVACAO' && (body?.garantia === 'SIM' || Number(body?.garantidorId))) {
+      statusFinal = 'AGUARDANDO_REVISAO'
+    }
+    const avisoGarantia = statusPedido === 'AGUARDANDO_APROVACAO' && statusFinal === 'AGUARDANDO_REVISAO'
+      ? AVISO_GARANTIA_REVISAO
+      : ''
     const prioridade = String(body?.prioridade ?? 'NORMAL').trim()
     const supabase = getSupabaseAdmin(request, auth)
 
@@ -1006,7 +1014,7 @@ export async function PATCH(request: NextRequest) {
 
     if (historicoError) throw historicoError
 
-    return NextResponse.json({ ok: true })
+    return NextResponse.json({ ok: true, aviso: avisoGarantia || undefined })
   } catch (error) {
     console.error('Erro ao salvar atendimento da OS:', error)
     await registrarEventoSistema({ error, modulo: 'ATENDIMENTO_OS', gravidade: 'CRITICO', request })

@@ -16,6 +16,14 @@ import { useParams, useRouter } from 'next/navigation'
 import QRCode from 'qrcode'
 import { adminFetch } from '@/lib/admin-fetch'
 import { formatarDuracao, montarTempoReparo, type TempoReparo } from '@/lib/tempo-reparo'
+import {
+  abrirWhatsApp,
+  atendimentoGarantiaOuSeguro,
+  confirmacaoClientePronta,
+  juntarEndereco,
+  mensagemAberturaCliente,
+  statusRecebeAvisoAbertura,
+} from '@/lib/whatsapp-os'
 
 type Cliente = {
   id: number
@@ -845,7 +853,7 @@ export default function OrdemServicoAtendimentoPage() {
         setMasterUnlocked(false)
       }
 
-      setMensagem('Atendimento técnico salvo com sucesso.')
+      setMensagem(resultado?.aviso || 'Atendimento técnico salvo com sucesso.')
       setNovasFotos([])
       await carregarOS()
     } catch (err) {
@@ -1404,6 +1412,19 @@ export default function OrdemServicoAtendimentoPage() {
             >
               Voltar
             </button>
+
+            <AvisoClienteOs os={os} fotos={fotos.length} />
+
+            {os.parceiro_id ? (
+              <a
+                href={`/tecnico/painel?tecnico=${os.parceiro_id}`}
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm"
+              >
+                Ver como o técnico
+              </a>
+            ) : null}
 
             <button
               onClick={() => void imprimirOS()}
@@ -2821,5 +2842,52 @@ function formatarErro(err: unknown, fallback: string) {
     }
   }
   return fallback
+}
+
+function AvisoClienteOs({ os, fotos }: { os: OrdemServico, fotos: number }) {
+  if (!statusRecebeAvisoAbertura(os.status)) return null
+  const garantia = atendimentoGarantiaOuSeguro(Boolean(os.garantia || os.garantidor_id))
+  const endereco = juntarEndereco(os.cliente)
+  const temWhatsapp = Boolean(abrirWhatsApp(os.cliente?.whatsapp))
+  if (!garantia && !temWhatsapp) return null
+  const pronto = garantia
+    ? confirmacaoClientePronta({
+      nome: os.cliente?.nome,
+      endereco,
+      defeito: os.defeito,
+      whatsapp: os.cliente?.whatsapp,
+    })
+    : temWhatsapp
+  const rotulo = garantia ? 'Confirmar com o cliente' : 'Avisar o cliente'
+  const motivo = !temWhatsapp
+    ? 'Cliente sem WhatsApp cadastrado.'
+    : 'Preencha nome, endereço e defeito antes de confirmar com o cliente.'
+  if (!pronto) {
+    return (
+      <button type="button" disabled title={motivo} className="cursor-not-allowed rounded-lg bg-slate-200 px-4 py-2 text-sm font-medium text-slate-400">
+        {rotulo}
+      </button>
+    )
+  }
+  const href = abrirWhatsApp(os.cliente?.whatsapp, mensagemAberturaCliente({
+    garantia,
+    nome: os.cliente?.nome,
+    numeroOs: os.numero_os,
+    equipamento: [os.categoria?.nome, os.marca?.nome, os.modelo].filter(Boolean).join(' / '),
+    defeito: os.defeito,
+    endereco,
+    fotos,
+  }))
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      title={garantia ? 'Enviar confirmação da OS ao cliente' : 'Avisar o cliente que a OS foi aberta'}
+      className="rounded-lg bg-sky-700 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-sky-800"
+    >
+      {rotulo}
+    </a>
+  )
 }
 

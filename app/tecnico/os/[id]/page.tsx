@@ -4,6 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { linkMapa, linkWhatsApp } from '@/lib/tecnico-contato'
+import { adminFetch } from '@/lib/admin-fetch'
 import { type ChangeEvent, useCallback, useEffect, useState } from 'react'
 
 type OSDetalhe = {
@@ -170,7 +171,7 @@ export default function AtendimentoTecnicoPage() {
       }
 
       const fotosEnviadas = await uploadFotos()
-      const response = await fetch('/api/tecnico/os', {
+      const response = await adminFetch('/api/tecnico/os', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

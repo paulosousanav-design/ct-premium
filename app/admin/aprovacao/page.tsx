@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { adminFetch } from '@/lib/admin-fetch'
+import { abrirWhatsApp, mensagemAprovacaoCliente, statusRecebeLinkAprovacao } from '@/lib/whatsapp-os'
 
 type OrcamentoFiltro = 'TODOS' | 'REVISAO' | 'PENDENTE' | 'APROVADO' | 'REPROVADO'
 
@@ -99,13 +100,27 @@ export default function AprovacaoPage() {
 }
 
  async function reenviarWhatsApp(item: OSItem) {
-  if (!podeEnviarCliente(item)) {
+  const reenvio = item.status === 'AGUARDANDO_APROVACAO'
+  if (!reenvio && !podeEnviarCliente(item)) {
     setErro(getMotivoBloqueioEnvio(item))
     return
   }
+  if (reenvio && !podeReenviarAprovacao(item)) {
+    setErro(getMotivoReenvio(item))
+    return
+  }
 
-  const whatsapp = limparTelefone(item.cliente_whatsapp ?? '')
-  if (!whatsapp) {
+  const linkConsulta = criarLinkConsulta(item)
+  const href = abrirWhatsApp(item.cliente_whatsapp, mensagemAprovacaoCliente({
+    nome: item.cliente_nome,
+    numeroOs: item.numero_os,
+    equipamento: formatarEquipamento(item),
+    valor: formatCurrency(toNumber(item.total)),
+    statusOrcamento: item.orcamento_status ?? 'PENDENTE',
+    garantia: item.garantia === true,
+    linkConsulta,
+  }))
+  if (!href) {
     setErro('Cliente sem WhatsApp cadastrado.')
     return
   }
@@ -113,77 +128,30 @@ export default function AprovacaoPage() {
   setProcessandoId(item.id)
   setErro('')
 
-  try {
-    const response = await adminFetch('/api/admin/aprovacao', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ acao: 'ENVIAR_CLIENTE', id: item.id }),
-    })
-    const payload = await response.json().catch(() => null)
-    if (!response.ok) throw new Error(payload?.error ?? 'Erro ao liberar orçamento para o cliente.')
-  } catch (err) {
-    setErro(formatarErro(err, 'Erro ao liberar orcamento para o cliente.'))
-    setProcessandoId(null)
-    return
+  if (!reenvio) {
+    try {
+      const response = await adminFetch('/api/admin/aprovacao', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ acao: 'ENVIAR_CLIENTE', id: item.id }),
+      })
+      const payload = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(payload?.error ?? 'Erro ao liberar orçamento para o cliente.')
+      if (payload?.bloqueadoCliente) {
+        setErro(payload?.aviso ?? 'Ordem de garantia ou garantidor fica na revisão do administrativo.')
+        await carregar()
+        setProcessandoId(null)
+        return
+      }
+    } catch (err) {
+      setErro(formatarErro(err, 'Erro ao liberar orcamento para o cliente.'))
+      setProcessandoId(null)
+      return
+    }
   }
 
-  const linkConsulta = criarLinkConsulta(item)
-  const linkAprovar = linkConsulta
-  const linkReprovar = linkConsulta
-  const statusOrcamento = item.orcamento_status ?? 'PENDENTE'
-
-  let mensagem = encodeURIComponent(
-    [
-      `Olá, ${item.cliente_nome ?? 'cliente'}!`,
-      '',
-      '🧾 Orçamento disponível para análise',
-      `🔢 OS: ${item.numero_os ?? '-'}`,
-      `🛠️ Equipamento: ${item.modelo ?? '-'}`,
-      `💰 Valor: ${formatCurrency(toNumber(item.total))}`,
-      `📌 Status: ${statusOrcamento}`,
-      `🛡️ Garantia: ${item.garantia ? 'SIM' : 'NÃO'}`,
-      '',
-      '✅ Aprovar orçamento:',
-      linkAprovar,
-      '',
-      '❌ Reprovar orçamento:',
-      linkReprovar,
-      '',
-      '🔎 Ver detalhes da OS:',
-      linkConsulta,
-      '',
-      'Ao abrir o link, confira os dados e confirme sua decisão no portal.',
-    ].join('\n')
-  )
-
-  mensagem = encodeURIComponent(
-    [
-      `Ola, ${item.cliente_nome ?? 'cliente'}!`,
-      '',
-      'Orcamento disponivel para analise',
-      `OS: ${item.numero_os ?? '-'}`,
-      `Equipamento: ${formatarEquipamento(item)}`,
-      `Valor: ${formatCurrency(toNumber(item.total))}`,
-      `Status: ${statusOrcamento}`,
-      `Garantia: ${item.garantia ? 'SIM' : 'NAO'}`,
-      '',
-      'Ver detalhes da OS:',
-      linkConsulta,
-      '',
-      'Ao abrir o link, confira os dados e escolha se aprova ou reprova o orcamento.',
-    ].join('\n')
-  )
-
-  if (false) encodeURIComponent(
-    `Olá! Seu orçamento da OS ${item.numero_os ?? ''} está ${item.orcamento_status ?? 'PENDENTE'}.\n\n` +
-      `Cliente: ${item.cliente_nome ?? '-'}\n` +
-      `Equipamento: ${item.modelo ?? '-'}\n` +
-      `Valor: ${formatCurrency(toNumber(item.total))}\n\n` +
-      `Acesse a consulta informando a OS e o WhatsApp cadastrado.`
-  )
-
-  window.open(`https://wa.me/55${whatsapp}?text=${mensagem}`, '_blank', 'noopener,noreferrer')
-  await carregar()
+  window.open(href, '_blank', 'noopener,noreferrer')
+  if (!reenvio) await carregar()
   setProcessandoId(null)
   }
 
@@ -375,7 +343,9 @@ export default function AprovacaoPage() {
                   </tr>
                 ) : listaFiltrada.length > 0 ? (
                   listaFiltrada.map((os) => {
-                    const podeEnviar = podeEnviarCliente(os)
+                    const podeEnviar = os.status === 'AGUARDANDO_APROVACAO'
+                      ? podeReenviarAprovacao(os)
+                      : podeEnviarCliente(os)
 
                     return (
                     <tr key={os.id} className={`border-t hover:bg-slate-50 ${os.status === 'AGUARDANDO_REVISAO' ? 'bg-indigo-50/40' : ''}`}>
@@ -413,14 +383,18 @@ export default function AprovacaoPage() {
                             Abrir
                           </button>
 
+                          {statusRecebeLinkAprovacao(os.status) && (
                           <button
                             onClick={() => reenviarWhatsApp(os)}
                             disabled={processandoId === os.id || !podeEnviar}
-                            title={podeEnviar ? 'Enviar orcamento ao cliente' : getMotivoBloqueioEnvio(os)}
+                            title={podeEnviar
+                              ? (os.status === 'AGUARDANDO_APROVACAO' ? 'Reenviar o link de aprovação' : 'Enviar orçamento ao cliente')
+                              : (os.status === 'AGUARDANDO_APROVACAO' ? getMotivoReenvio(os) : getMotivoBloqueioEnvio(os))}
                             className="rounded-md bg-blue-600 px-2 py-1.5 text-[11px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"
                           >
-                            Enviar
+                            {os.status === 'AGUARDANDO_APROVACAO' ? 'Reenviar' : 'Enviar'}
                           </button>
+                          )}
 
                           <button
                             onClick={() => alterarStatus(os.id, 'APROVADO')}
@@ -538,12 +512,18 @@ function GuaranteeBadge({ garantia }: { garantia: boolean }) {
   )
 }
 
-function limparTelefone(valor: string) {
-  return valor.replace(/\D/g, '')
-}
-
 function podeEnviarCliente(item: OSItem) {
   return item.status === 'AGUARDANDO_REVISAO' && toNumber(item.total) > 0 && (item.fotos_count ?? 0) >= 3
+}
+
+function podeReenviarAprovacao(item: OSItem) {
+  return item.status === 'AGUARDANDO_APROVACAO' && toNumber(item.total) > 0 && Boolean(abrirWhatsApp(item.cliente_whatsapp))
+}
+
+function getMotivoReenvio(item: OSItem) {
+  if (!abrirWhatsApp(item.cliente_whatsapp)) return 'Cliente sem WhatsApp cadastrado.'
+  if (toNumber(item.total) <= 0) return 'Informe um valor de orçamento maior que zero.'
+  return 'Envio indisponível.'
 }
 
 function getMotivoBloqueioEnvio(item: OSItem) {
