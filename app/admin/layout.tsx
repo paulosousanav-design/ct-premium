@@ -100,8 +100,6 @@ const menuGrupos: MenuGrupo[] = [
     itens: [
       { label: 'Auditoria', href: '/admin/auditoria', permissao: 'usuarios', icone: '◈' },
       { label: 'Backups', href: '/admin/backups', permissao: 'usuarios', icone: '⇧' },
-      { label: 'Assinaturas', href: '/admin/assinaturas', permissao: 'configuracoes', icone: '$' },
-      { label: 'Oficinas clientes', href: '/admin/clientes-saas', permissao: 'configuracoes', icone: '◉' },
     ],
   },
 ]
