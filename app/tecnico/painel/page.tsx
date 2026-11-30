@@ -174,9 +174,12 @@ export default function PainelTecnicoPage() {
     }
   }, [tecnicoId])
 
-  const carregarOrdens = useCallback(async () => {
-    setLoading(true)
-    setErro('')
+  const carregarOrdens = useCallback(async (silencioso?: boolean) => {
+    const quieto = silencioso === true
+    if (!quieto) {
+      setLoading(true)
+      setErro('')
+    }
 
     try {
       await carregarSessao()
@@ -204,7 +207,7 @@ export default function PainelTecnicoPage() {
     } catch (error) {
       setErro(error instanceof Error ? error.message : 'Erro ao carregar OS.')
     } finally {
-      setLoading(false)
+      if (!quieto) setLoading(false)
     }
   }, [carregarAlertaAcademia, carregarDocumentos, carregarSessao, tecnicoId])
 
@@ -215,7 +218,20 @@ export default function PainelTecnicoPage() {
   }, [])
 
   useEffect(() => {
-    void Promise.resolve().then(carregarOrdens)
+    void Promise.resolve().then(() => carregarOrdens())
+  }, [carregarOrdens])
+
+  useEffect(() => {
+    function aoVoltar() {
+      if (document.visibilityState === 'hidden') return
+      void carregarOrdens(true)
+    }
+    document.addEventListener('visibilitychange', aoVoltar)
+    window.addEventListener('pageshow', aoVoltar)
+    return () => {
+      document.removeEventListener('visibilitychange', aoVoltar)
+      window.removeEventListener('pageshow', aoVoltar)
+    }
   }, [carregarOrdens])
 
   useEffect(() => {
@@ -1511,7 +1527,7 @@ function getStatusAlerta(status?: string | null, orcamentoStatus?: string | null
     case 'AGUARDANDO_APROVACAO':
       return {
         label: 'A equipe liberou o orçamento. O cliente está decidindo.',
-        badge: 'No cliente',
+        badge: 'Aguardando aprovação',
         accentColor: '#0891b2',
         cardStyle: statusStyle('#67e8f9', '#ecfeff'),
         bannerStyle: alertStyle('#0891b2', '#ffffff'),

@@ -166,6 +166,10 @@ export default function AtendimentoTecnicoPage() {
       const statusFinal = statusOverride ?? form.status
       const totalFotosAposSelecao = fotos.length + novasFotos.length
 
+      if (!statusOptions.some((item) => item.value === statusFinal)) {
+        throw new Error('Escolha um status de atendimento para atualizar a ordem.')
+      }
+
       if (statusFinal === 'AGUARDANDO_REVISAO' && totalFotosAposSelecao < 4) {
         throw new Error('Para enviar o orçamento ao admin, anexe no mínimo 4 fotos da OS.')
       }
@@ -188,7 +192,7 @@ export default function AtendimentoTecnicoPage() {
       setMensagem(
         statusFinal === 'AGUARDANDO_REVISAO'
           ? 'Orçamento enviado para revisão do administrativo.'
-          : 'Atendimento salvo e histórico atualizado.'
+          : `Status da ordem atualizado para ${rotuloStatus(statusFinal)}.`
       )
       await carregarOS()
     } catch (error) {
@@ -244,12 +248,16 @@ export default function AtendimentoTecnicoPage() {
               </p>
               <div className="mt-4 grid gap-4">
                 <label className="text-sm font-semibold text-slate-700">
-                  Status
+                  Status da ordem
                   <select name="status" value={form.status} onChange={handleChange} className="mt-1 w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-orange-500">
+                    {!statusOptions.some((item) => item.value === form.status) && (
+                      <option value={form.status}>{rotuloStatus(form.status)} (status atual)</option>
+                    )}
                     {statusOptions.map((item) => (
                       <option key={item.value} value={item.value}>{item.label}</option>
                     ))}
                   </select>
+                  <span className="mt-1 block text-xs font-medium text-slate-500">Este é o status da ordem. A lista administrativa mostra a mesma alteração.</span>
                 </label>
 
                 <TextArea label="Diagnóstico técnico" name="diagnosticoTecnico" value={form.diagnosticoTecnico} onChange={handleChange} />
@@ -393,6 +401,7 @@ function rotuloStatus(status?: string | null) {
   return statusOptions.find((item) => item.value === status)?.label
     ?? ({
       NOVA: 'Nova',
+      EM_TRIAGEM: 'Em triagem',
       TRIAGEM: 'Triagem',
       AGUARDANDO_APROVACAO: 'Aguardando aprovação',
       FINALIZADA: 'Finalizada',

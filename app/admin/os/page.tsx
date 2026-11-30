@@ -6,6 +6,7 @@ import {
   type FormEvent,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import { useRouter } from 'next/navigation'
@@ -531,6 +532,18 @@ export default function OrdensServicoPage() {
       }))
     )
   }
+
+  const recarregarOrdensRef = useRef(carregarOrdensTriagem)
+  recarregarOrdensRef.current = carregarOrdensTriagem
+
+  useEffect(() => {
+    function aoVoltar() {
+      if (document.visibilityState !== 'visible') return
+      void recarregarOrdensRef.current()
+    }
+    document.addEventListener('visibilitychange', aoVoltar)
+    return () => document.removeEventListener('visibilitychange', aoVoltar)
+  }, [])
 
   const handleChange = (
     e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
