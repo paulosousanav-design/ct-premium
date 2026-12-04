@@ -362,11 +362,11 @@ export default function PainelTecnicoPage() {
             .folha.com-checklist{min-height:255mm}
             .folha.com-checklist .grupo{margin-top:4px;break-inside:auto}
             .folha.com-checklist .campo{min-height:32px;padding:3px 8px}
-            .folha.com-checklist .grupo.escrita .grid{grid-template-rows:1fr 1fr auto}
+            .folha.com-checklist .grupo.escrita .grid{grid-template-rows:auto auto auto}
             .folha.com-checklist .campo.anotacao{min-height:13mm}
             .folha.com-checklist .campo.anotacao.pecas{min-height:0}
-            .folha.com-checklist .assinaturas{margin-top:4mm;gap:20px}
-            .folha.com-checklist .rodape{margin-top:3mm}
+            .folha.com-checklist .assinaturas{margin-top:0;gap:20px}
+            .folha.com-checklist .rodape{margin-top:4mm}
             .folha.com-checklist .logo{height:46px}
             .folha.com-checklist .cabecalho{padding-bottom:4px}
             .cabecalho{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:2px solid #0f172a;padding-bottom:8px}
@@ -376,16 +376,17 @@ export default function PainelTecnicoPage() {
             .grupo{margin-top:8px;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;break-inside:avoid}.grupo-titulo{background:#f1f5f9;border-bottom:1px solid #cbd5e1;padding:5px 10px;font-size:9px;text-transform:uppercase;font-weight:800;color:#334155;letter-spacing:.02em}
             .grid{display:grid;grid-template-columns:1fr 1fr}.grid.cols-3{grid-template-columns:1.45fr .8fr .75fr}
             .campo{min-height:42px;padding:6px 10px;border-right:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0}
-            .grupo.escrita{flex:1;display:flex;flex-direction:column;min-height:0;overflow:visible}.grupo.escrita .grid{flex:1;grid-template-rows:1fr 1fr auto}
+            .grupo.escrita{flex:0 0 auto;display:flex;flex-direction:column;min-height:0;overflow:visible}.grupo.escrita .grid{grid-template-rows:auto auto auto}
             .campo.anotacao{min-height:26mm}
             .campo.pecas,.campo.anotacao.pecas{min-height:0}
             .grid.cols-2 .campo:nth-child(2n){border-right:0}.grid.cols-3 .campo:nth-child(3n){border-right:0}
             .campo.largo{grid-column:1/-1;border-right:0}.grid .campo:last-child{border-bottom:0}
             .rotulo{font-size:9px;text-transform:uppercase;font-weight:700;color:#64748b;line-height:1.15}.valor{font-size:12px;font-weight:600;margin-top:3px;line-height:1.3;white-space:pre-wrap}
-            .assinaturas{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:8mm}.linha{border-top:1px solid #334155;text-align:center;padding-top:5px;font-size:10px}
-            .rodape{margin-top:6mm;border-top:1px solid #e2e8f0;padding-top:5px;text-align:center;font-size:9px;line-height:1.4;color:#64748b}
+            .assinaturas{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:0}.linha{border-top:1px solid #334155;text-align:center;padding-top:5px;font-size:10px}
+            .rodape{margin-top:4mm;border-top:1px solid #e2e8f0;padding-top:5px;text-align:center;font-size:9px;line-height:1.4;color:#64748b}
             .contato{font-weight:700;color:#334155}
-            @media print{@page{size:A4;margin:7mm}@page linha-branca{size:A4;margin:5mm 7mm}body{padding:0}.no-print{display:none}.folha.com-checklist{page:linha-branca}}
+            .fecho{margin-top:auto;padding-top:18mm}
+            @media print{@page{size:A4;margin:7mm}@page linha-branca{size:A4;margin:5mm 7mm}body{padding:0}.no-print{display:none}.folha.com-checklist{page:linha-branca}.fecho{position:fixed;left:0;right:0;bottom:0;margin-top:0;padding-top:16mm;background:#fff}.folha{padding-bottom:38mm}}
           </style>
         </head>
         <body>
@@ -428,10 +429,12 @@ export default function PainelTecnicoPage() {
             campoImpressao('Técnico', tecnicoNome),
             campoImpressao('Data da ordem', data),
           ])}
+          <div class="fecho">
           <div class="assinaturas"><div class="linha">Assinatura do cliente</div><div class="linha">Assinatura do técnico</div></div>
           <div class="rodape">
             <div class="contato">www.chameotecnico.com.br | atendimento@chameotecnico.com.br</div>
             <div>Documento técnico sem valores • Chame o Técnico</div>
+          </div>
           </div>
           </div>
           <script>window.onload=()=>{window.print()}</script>
