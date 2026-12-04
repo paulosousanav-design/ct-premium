@@ -362,8 +362,9 @@ export default function PainelTecnicoPage() {
             .folha.com-checklist{min-height:255mm}
             .folha.com-checklist .grupo{margin-top:4px;break-inside:auto}
             .folha.com-checklist .campo{min-height:32px;padding:3px 8px}
-            .folha.com-checklist .grupo.escrita .grid{grid-template-rows:1fr 1fr 1fr}
+            .folha.com-checklist .grupo.escrita .grid{grid-template-rows:1fr 1fr auto}
             .folha.com-checklist .campo.anotacao{min-height:13mm}
+            .folha.com-checklist .campo.anotacao.pecas{min-height:0}
             .folha.com-checklist .assinaturas{margin-top:4mm;gap:20px}
             .folha.com-checklist .rodape{margin-top:3mm}
             .folha.com-checklist .logo{height:46px}
@@ -375,8 +376,9 @@ export default function PainelTecnicoPage() {
             .grupo{margin-top:8px;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;break-inside:avoid}.grupo-titulo{background:#f1f5f9;border-bottom:1px solid #cbd5e1;padding:5px 10px;font-size:9px;text-transform:uppercase;font-weight:800;color:#334155;letter-spacing:.02em}
             .grid{display:grid;grid-template-columns:1fr 1fr}.grid.cols-3{grid-template-columns:1.45fr .8fr .75fr}
             .campo{min-height:42px;padding:6px 10px;border-right:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0}
-            .grupo.escrita{flex:1;display:flex;flex-direction:column;min-height:0;overflow:visible}.grupo.escrita .grid{flex:1;grid-template-rows:auto}
+            .grupo.escrita{flex:1;display:flex;flex-direction:column;min-height:0;overflow:visible}.grupo.escrita .grid{flex:1;grid-template-rows:1fr 1fr auto}
             .campo.anotacao{min-height:26mm}
+            .campo.pecas,.campo.anotacao.pecas{min-height:0}
             .grid.cols-2 .campo:nth-child(2n){border-right:0}.grid.cols-3 .campo:nth-child(3n){border-right:0}
             .campo.largo{grid-column:1/-1;border-right:0}.grid .campo:last-child{border-bottom:0}
             .rotulo{font-size:9px;text-transform:uppercase;font-weight:700;color:#64748b;line-height:1.15}.valor{font-size:12px;font-weight:600;margin-top:3px;line-height:1.3;white-space:pre-wrap}
@@ -422,9 +424,9 @@ export default function PainelTecnicoPage() {
             campoImpressao('Serviço executado', servicoExecutado, true, !servicoExecutado),
             campoImpressao('Peças utilizadas', pecasUtilizadas, true, !pecasUtilizadas),
           ], 2, 'escrita')}
-          ${grupoImpressao('Responsáveis', [
-            campoImpressao('Técnico responsável', tecnicoNome),
-            campoImpressao('Data do documento', data),
+          ${grupoImpressao('', [
+            campoImpressao('Técnico', tecnicoNome),
+            campoImpressao('Data da ordem', data),
           ])}
           <div class="assinaturas"><div class="linha">Assinatura do cliente</div><div class="linha">Assinatura do técnico</div></div>
           <div class="rodape">
@@ -1663,12 +1665,14 @@ function getPagamentoInfo(os: OSItem, documento?: DocumentoTecnico) {
 }
 
 function campoImpressao(label: string, value: unknown, largo = false, anotacao = false) {
-  return `<div class="campo${largo ? ' largo' : ''}${anotacao ? ' anotacao' : ''}"><div class="rotulo">${escapeHtml(label)}</div><div class="valor">${escapeHtml(String(value ?? '').trim() || '-')}</div></div>`
+  const pecas = label === 'Peças utilizadas' ? ' pecas' : ''
+  return `<div class="campo${largo ? ' largo' : ''}${anotacao ? ' anotacao' : ''}${pecas}"><div class="rotulo">${escapeHtml(label)}</div><div class="valor">${escapeHtml(String(value ?? '').trim() || '-')}</div></div>`
 }
 
 function grupoImpressao(titulo: string, campos: string[], colunas: 2 | 3 = 2, classe = '') {
   const extra = classe ? ` ${classe}` : ''
-  return `<section class="grupo${extra}"><div class="grupo-titulo">${escapeHtml(titulo)}</div><div class="grid cols-${colunas}">${campos.join('')}</div></section>`
+  const tituloHtml = titulo ? `<div class="grupo-titulo">${escapeHtml(titulo)}</div>` : ''
+  return `<section class="grupo${extra}">${tituloHtml}<div class="grid cols-${colunas}">${campos.join('')}</div></section>`
 }
 
 function escapeHtml(value: string) {

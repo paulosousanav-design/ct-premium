@@ -1063,7 +1063,7 @@ export default function OrdemServicoAtendimentoPage() {
           <style>
             @page { size: A4; margin: 10mm; }
             * { box-sizing: border-box; }
-            body { font-family: Arial, sans-serif; margin: 0; padding-bottom: 96px; color: #111827; font-size: 11px; line-height: 1.25; }
+            body { font-family: Arial, sans-serif; margin: 0; padding-bottom: 112px; color: #111827; font-size: 11px; line-height: 1.25; }
             h1, h2, p { margin: 0; }
             .print-header { display: grid; grid-template-columns: 160px 1fr 150px; align-items: center; gap: 16px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid #d1d5db; }
             .logo { width: 150px; height: auto; display: block; }
@@ -1098,11 +1098,11 @@ export default function OrdemServicoAtendimentoPage() {
             .parts-title { margin: 10px 0 4px; font-size: 12px; font-weight: 700; }
             .print-footer { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; padding-top: 8px; border-top: 1px solid #d1d5db; }
             .contact-line { margin-bottom: 5px; text-align: center; font-size: 9px; font-weight: 700; color: #0f172a; }
-            .terms { margin-bottom: 20px; font-size: 8px; line-height: 1.25; color: #475569; text-align: justify; }
+            .terms { margin-bottom: 36px; font-size: 8px; line-height: 1.25; color: #475569; text-align: justify; }
             .signatures { display: grid; grid-template-columns: 0.8fr 1.25fr 1fr; gap: 18px; align-items: end; break-inside: avoid; }
             .signature-line { border-top: 1px solid #111827; padding-top: 5px; text-align: center; font-size: 10px; color: #334155; }
             .signature-tech { width: 78%; justify-self: start; }
-            body.com-checklist { padding-bottom: 72px; }
+            body.com-checklist { padding-bottom: 108px; }
             body.com-checklist .print-header { margin-bottom: 6px; padding-bottom: 6px; gap: 8px; }
             body.com-checklist .box { padding: 6px 8px; margin-bottom: 5px; }
             body.com-checklist .box h2 { margin-bottom: 4px; font-size: 13px; }
@@ -1110,7 +1110,7 @@ export default function OrdemServicoAtendimentoPage() {
             body.com-checklist .service-box .value { min-height: 16px; }
             body.com-checklist .service-box .value-tall { min-height: 22px; }
             body.com-checklist .service-mode { margin-top: 6px; padding-top: 5px; }
-            body.com-checklist .terms { margin-bottom: 8px; }
+            body.com-checklist .terms { margin-bottom: 36px; }
             body.com-checklist .parts-title { margin: 6px 0 2px; }
           </style>
         </head>
