@@ -15,6 +15,7 @@ import { type ChangeEvent, useEffect, useMemo, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import QRCode from 'qrcode'
 import { adminFetch } from '@/lib/admin-fetch'
+import { htmlChecklistLinhaBranca } from '@/lib/checklist-linha-branca'
 import { formatarDuracao, montarTempoReparo, type TempoReparo } from '@/lib/tempo-reparo'
 import {
   abrirWhatsApp,
@@ -1054,6 +1055,7 @@ export default function OrdemServicoAtendimentoPage() {
     const valorMaoObraImpressao = toNumber(os.cliente_valor_mao_obra ?? os.valor_mao_obra)
     const descontoImpressao = toNumber(os.cliente_desconto ?? os.desconto)
     const totalImpressao = toNumber(os.cliente_total ?? os.total)
+    const checklistLinhaBranca = htmlChecklistLinhaBranca(os.categoria?.nome)
     const html = `
       <html>
         <head>
@@ -1150,6 +1152,8 @@ export default function OrdemServicoAtendimentoPage() {
               </div>
             </div>
           </div>
+
+          ${checklistLinhaBranca}
 
           <div class="box service-box">
             <h2>Atendimento</h2>

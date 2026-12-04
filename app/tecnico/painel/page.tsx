@@ -4,6 +4,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import QRCode from 'qrcode'
+import { htmlChecklistLinhaBranca } from '@/lib/checklist-linha-branca'
 import { linkMapa, linkWhatsApp } from '@/lib/tecnico-contato'
 import { adminFetch } from '@/lib/admin-fetch'
 import { type ChangeEvent, type CSSProperties, type FormEvent, useCallback, useEffect, useState } from 'react'
@@ -347,6 +348,7 @@ export default function PainelTecnicoPage() {
     const servicoExecutado = String(os.servico_executado ?? '').trim()
     const pecasUtilizadas = String(os.pecas_utilizadas ?? '').trim()
     const data = new Date(os.created_at).toLocaleDateString('pt-BR')
+    const checklist = htmlChecklistLinhaBranca(os.categorias?.nome)
     const logo = `${window.location.origin}/logo-ct.png`
     const tituloDocumento = executada ? 'Ordem de serviço executada' : 'Ordem de serviço'
     popup.document.write(`<!doctype html>
@@ -357,6 +359,8 @@ export default function PainelTecnicoPage() {
           <style>
             *{box-sizing:border-box}html,body{margin:0;background:#fff}body{font-family:Arial,sans-serif;color:#0f172a;padding:12px 16px}
             .folha{min-height:272mm;display:flex;flex-direction:column}
+            .folha.com-checklist .grupo.escrita .grid{grid-template-rows:1fr 1fr 1fr}
+            .folha.com-checklist .campo.anotacao{min-height:0}
             .cabecalho{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:2px solid #0f172a;padding-bottom:8px}
             .logo{height:52px;width:auto}.titulo{text-align:right;flex:1}.titulo h1{font-size:18px;margin:0;line-height:1.15}.titulo p{font-size:11px;color:#64748b;margin:3px 0 0}
             .qr-bloco{display:flex;flex-direction:column;align-items:center;gap:2px}.qr-bloco img{width:62px;height:62px}.qr-bloco span{font-size:8px;font-weight:700;color:#475569}
@@ -376,7 +380,7 @@ export default function PainelTecnicoPage() {
           </style>
         </head>
         <body>
-          <div class="folha">
+          <div class="folha${checklist ? ' com-checklist' : ''}">
           <div class="cabecalho">
             <img class="logo" src="${logo}" alt="Chame o Técnico" />
             <div class="titulo"><h1>${tituloDocumento}</h1><p>${escapeHtml(os.numero_os ?? `OS #${os.id}`)} • ${data}</p><span class="selo">${garantia}</span></div>
@@ -405,6 +409,7 @@ export default function PainelTecnicoPage() {
             campoImpressao('Data da compra', formatarDataSomente(os.data_compra)),
             campoImpressao('Número da nota fiscal', os.numero_nf),
           ], 3) : ''}
+          ${checklist}
           ${grupoImpressao('Atendimento técnico', [
             campoImpressao('Diagnóstico técnico', diagnostico, true, !diagnostico),
             campoImpressao('Serviço executado', servicoExecutado, true, !servicoExecutado),
