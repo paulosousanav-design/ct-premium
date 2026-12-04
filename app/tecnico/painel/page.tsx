@@ -359,8 +359,15 @@ export default function PainelTecnicoPage() {
           <style>
             *{box-sizing:border-box}html,body{margin:0;background:#fff}body{font-family:Arial,sans-serif;color:#0f172a;padding:12px 16px}
             .folha{min-height:272mm;display:flex;flex-direction:column}
+            .folha.com-checklist{min-height:255mm}
+            .folha.com-checklist .grupo{margin-top:4px;break-inside:auto}
+            .folha.com-checklist .campo{min-height:32px;padding:3px 8px}
             .folha.com-checklist .grupo.escrita .grid{grid-template-rows:1fr 1fr 1fr}
-            .folha.com-checklist .campo.anotacao{min-height:0}
+            .folha.com-checklist .campo.anotacao{min-height:13mm}
+            .folha.com-checklist .assinaturas{margin-top:4mm;gap:20px}
+            .folha.com-checklist .rodape{margin-top:3mm}
+            .folha.com-checklist .logo{height:46px}
+            .folha.com-checklist .cabecalho{padding-bottom:4px}
             .cabecalho{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:2px solid #0f172a;padding-bottom:8px}
             .logo{height:52px;width:auto}.titulo{text-align:right;flex:1}.titulo h1{font-size:18px;margin:0;line-height:1.15}.titulo p{font-size:11px;color:#64748b;margin:3px 0 0}
             .qr-bloco{display:flex;flex-direction:column;align-items:center;gap:2px}.qr-bloco img{width:62px;height:62px}.qr-bloco span{font-size:8px;font-weight:700;color:#475569}
@@ -376,7 +383,7 @@ export default function PainelTecnicoPage() {
             .assinaturas{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:8mm}.linha{border-top:1px solid #334155;text-align:center;padding-top:5px;font-size:10px}
             .rodape{margin-top:6mm;border-top:1px solid #e2e8f0;padding-top:5px;text-align:center;font-size:9px;line-height:1.4;color:#64748b}
             .contato{font-weight:700;color:#334155}
-            @media print{@page{size:A4;margin:7mm}body{padding:0}.no-print{display:none}}
+            @media print{@page{size:A4;margin:7mm}@page linha-branca{size:A4;margin:5mm 7mm}body{padding:0}.no-print{display:none}.folha.com-checklist{page:linha-branca}}
           </style>
         </head>
         <body>

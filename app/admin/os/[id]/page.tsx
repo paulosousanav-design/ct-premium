@@ -1102,9 +1102,19 @@ export default function OrdemServicoAtendimentoPage() {
             .signatures { display: grid; grid-template-columns: 0.8fr 1.25fr 1fr; gap: 18px; align-items: end; break-inside: avoid; }
             .signature-line { border-top: 1px solid #111827; padding-top: 5px; text-align: center; font-size: 10px; color: #334155; }
             .signature-tech { width: 78%; justify-self: start; }
+            body.com-checklist { padding-bottom: 72px; }
+            body.com-checklist .print-header { margin-bottom: 6px; padding-bottom: 6px; gap: 8px; }
+            body.com-checklist .box { padding: 6px 8px; margin-bottom: 5px; }
+            body.com-checklist .box h2 { margin-bottom: 4px; font-size: 13px; }
+            body.com-checklist .grid { gap: 4px 14px; }
+            body.com-checklist .service-box .value { min-height: 16px; }
+            body.com-checklist .service-box .value-tall { min-height: 22px; }
+            body.com-checklist .service-mode { margin-top: 6px; padding-top: 5px; }
+            body.com-checklist .terms { margin-bottom: 8px; }
+            body.com-checklist .parts-title { margin: 6px 0 2px; }
           </style>
         </head>
-        <body>
+        <body class="${checklistLinhaBranca ? 'com-checklist' : ''}">
           <div class="print-header">
             <img class="logo" src="${logoUrl}" alt="${marca}" />
             <div class="header-title">

@@ -122,12 +122,12 @@ export function htmlChecklistLinhaBranca(categoriaNome?: string | null) {
   const corpo = blocos
     .map(
       (bloco) => `
-        <div style="padding:3px 6px 0;font-size:9px;font-weight:800;letter-spacing:.02em;text-transform:uppercase;color:#334155">${escapar(bloco.titulo)}</div>
+        <div style="padding:2px 6px 0;font-size:9px;font-weight:800;letter-spacing:.02em;text-transform:uppercase;color:#334155">${escapar(bloco.titulo)}</div>
         <div style="display:grid;grid-template-columns:1fr 1fr">
           ${bloco.itens
             .map(
               (item) => `
-                <div style="display:flex;gap:6px;align-items:center;min-width:0;padding:2px 6px;font-size:10px;line-height:1.2;color:#0f172a">
+                <div style="display:flex;gap:6px;align-items:center;min-width:0;padding:1px 6px;font-size:10px;line-height:1.15;color:#0f172a">
                   <span style="display:inline-flex;flex:0 0 auto;align-items:center;gap:3px">${marca('C')}${marca('N')}${marca('A')}</span>
                   <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapar(item)}</span>
                 </div>`
@@ -138,8 +138,8 @@ export function htmlChecklistLinhaBranca(categoriaNome?: string | null) {
     .join('')
 
   return `
-    <section style="margin-top:4px;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden">
-      <div style="background:#f1f5f9;border-bottom:1px solid #cbd5e1;padding:4px 6px;font-size:9px;font-weight:800;letter-spacing:.02em;text-transform:uppercase;color:#334155">Linha branca · C confere, N não confere, A não se aplica</div>
+    <section style="margin-top:2px;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden">
+      <div style="background:#f1f5f9;border-bottom:1px solid #cbd5e1;padding:3px 6px;font-size:9px;font-weight:800;letter-spacing:.02em;text-transform:uppercase;color:#334155">Linha branca · C confere, N não confere, A não se aplica</div>
       ${corpo}
     </section>`
 }
