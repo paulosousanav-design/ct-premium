@@ -473,7 +473,7 @@ export default function PainelTecnicoPage() {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={carregarOrdens} className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-bold text-white transition hover:bg-slate-800">Atualizar</button>
+              <button type="button" onClick={() => { void carregarOrdens() }} className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-bold text-white transition hover:bg-slate-800">Atualizar</button>
               {!tecnicoId && <button type="button" onClick={sair} className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800">Sair</button>}
             </div>
           </div>
