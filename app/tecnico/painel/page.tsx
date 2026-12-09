@@ -647,7 +647,6 @@ export default function PainelTecnicoPage() {
                   const alerta = getStatusAlerta(os.status, os.orcamento_status)
                   const agendaDataHora = getAgendaDateTime(os, agendaDatas)
                   const agendado = Boolean(agendaDataHora)
-                  const valorAgenda = agendaDataHora || defaultAgendaDateTime(os.created_at)
 
                   return (
                     <article
@@ -665,7 +664,7 @@ export default function PainelTecnicoPage() {
                       </div>
 
                       <div className={`mb-1.5 rounded-md border px-2 py-1 text-[11px] font-bold leading-tight sm:mb-2 sm:rounded-lg sm:py-1.5 sm:text-xs ${agendado ? 'border-emerald-100 bg-emerald-50 text-emerald-700' : 'border-amber-100 bg-amber-50 text-amber-700'}`}>
-                        {agendado ? `Agendado para ${formatAgendaLabel(agendaDataHora)}` : 'Agendamento pendente: marque data e hora para liberar o atendimento.'}
+                        {agendado ? `Agendado para ${formatAgendaLabel(agendaDataHora)}` : 'Agendamento pendente: escolha o dia e toque o horário.'}
                       </div>
 
                       <div className="mb-1.5 line-clamp-2 rounded-md bg-slate-50 px-2 py-1 text-[11px] font-semibold leading-tight text-slate-600 sm:mb-2 sm:rounded-lg sm:py-1.5 sm:text-xs">
@@ -687,16 +686,9 @@ export default function PainelTecnicoPage() {
                       </div>
 
                       <div className="mt-2 grid gap-1.5 sm:mt-3 sm:gap-2">
-                        {!agendado && (
-                          <input
-                            type="datetime-local"
-                            value={valorAgenda}
-                            onChange={(event) => void atualizarAgenda(os.id, event.target.value)}
-                            className="h-9 w-full rounded-lg border border-amber-200 bg-amber-50 px-2 text-xs font-bold text-slate-800 outline-none focus:border-orange-500 sm:h-10"
-                          />
-                        )}
+                        {!agendado && <AgendarVisita onConfirm={(valor) => void atualizarAgenda(os.id, valor)} />}
 
-                        {agendado ? (
+                        {agendado && (
                           <div className="grid grid-cols-2 gap-2">
                             <button
                               type="button"
@@ -713,14 +705,6 @@ export default function PainelTecnicoPage() {
                               Iniciar atendimento
                             </button>
                           </div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => void atualizarAgenda(os.id, valorAgenda)}
-                            className="rounded-lg bg-orange-500 px-3 py-1.5 text-center text-xs font-bold text-white transition hover:bg-orange-600 sm:py-2"
-                          >
-                            Salvar agendamento
-                          </button>
                         )}
                       </div>
                     </article>
@@ -1785,14 +1769,94 @@ function formatAgendaLabel(value: string) {
   })
 }
 
-function defaultAgendaDateTime(createdAt: string) {
-  const base = new Date(createdAt)
-  const data = Number.isNaN(base.getTime()) ? new Date() : base
-  const agora = new Date()
-  const agenda = data > agora ? data : agora
-  agenda.setMinutes(Math.ceil(agenda.getMinutes() / 30) * 30, 0, 0)
-  agenda.setHours(agenda.getHours() + 1)
-  return toDateTimeLocalValue(agenda)
+const HORARIOS_VISITA = ['08:00', '10:00', '14:00', '16:00']
+
+function AgendarVisita({ onConfirm }: { onConfirm: (valor: string) => void }) {
+  const hoje = inicioDoDia(new Date())
+  const [mesVisivel, setMesVisivel] = useState(() => new Date(hoje.getFullYear(), hoje.getMonth(), 1))
+  const [diaSelecionado, setDiaSelecionado] = useState(hoje)
+  const [horaLivre, setHoraLivre] = useState('')
+  const [aberto, setAberto] = useState(false)
+  const mesAnteriorBloqueado = mesVisivel.getFullYear() === hoje.getFullYear() && mesVisivel.getMonth() === hoje.getMonth()
+
+  if (!aberto) {
+    return (
+      <button type="button" onClick={() => setAberto(true)} className="rounded-lg bg-orange-500 px-3 py-2 text-center text-xs font-black text-white">
+        Escolher dia e horário
+      </button>
+    )
+  }
+
+  function confirmar(hora: string) {
+    const [horas, minutos] = hora.split(':').map(Number)
+    if (!Number.isFinite(horas) || !Number.isFinite(minutos)) return
+    const data = new Date(diaSelecionado)
+    data.setHours(horas, minutos, 0, 0)
+    onConfirm(toDateTimeLocalValue(data))
+  }
+
+  return (
+    <div className="rounded-lg border border-amber-200 bg-amber-50 p-2">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <button type="button" aria-label="Mês anterior" disabled={mesAnteriorBloqueado} onClick={() => setMesVisivel(new Date(mesVisivel.getFullYear(), mesVisivel.getMonth() - 1, 1))} className="h-7 w-7 rounded-md text-sm font-black text-slate-700 disabled:opacity-30">‹</button>
+        <p className="text-xs font-black text-slate-950">{rotuloData(mesVisivel, { month: 'long', year: 'numeric' })}</p>
+        <button type="button" aria-label="Próximo mês" onClick={() => setMesVisivel(new Date(mesVisivel.getFullYear(), mesVisivel.getMonth() + 1, 1))} className="h-7 w-7 rounded-md text-sm font-black text-slate-700">›</button>
+      </div>
+      <div className="grid grid-cols-7 text-center text-[10px] font-bold uppercase text-slate-400">
+        {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((letra, indice) => <span key={`${letra}-${indice}`}>{letra}</span>)}
+      </div>
+      <div className="mt-1 grid grid-cols-7 gap-1">
+        {celulasDoMes(mesVisivel).map((dia, indice) => {
+          if (!dia) return <span key={`vazio-${indice}`} />
+          const passado = dia < hoje
+          const selecionado = mesmoDia(dia, diaSelecionado)
+          const ehHoje = mesmoDia(dia, hoje)
+          return (
+            <button
+              key={toDateTimeLocalValue(dia).slice(0, 10)}
+              type="button"
+              disabled={passado}
+              onClick={() => setDiaSelecionado(dia)}
+              className={`h-8 rounded-md text-xs font-black ${selecionado ? 'bg-orange-500 text-white' : ehHoje ? 'bg-white text-orange-600 ring-1 ring-orange-400' : 'text-slate-800'} disabled:text-slate-300`}
+            >
+              {dia.getDate()}
+            </button>
+          )
+        })}
+      </div>
+      <p className="mt-2 text-[11px] font-bold text-slate-700">{rotuloData(diaSelecionado, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+      <div className="mt-1.5 grid grid-cols-4 gap-1">
+        {HORARIOS_VISITA.map((hora) => (
+          <button key={hora} type="button" onClick={() => confirmar(hora)} className="rounded-md bg-slate-950 py-2 text-[11px] font-black text-white">{hora.slice(0, 2)}h</button>
+        ))}
+      </div>
+      <div className="mt-1.5 flex gap-1">
+        <input type="time" value={horaLivre} onChange={(event) => setHoraLivre(event.target.value)} aria-label="Outro horário" className="h-9 min-w-0 flex-1 rounded-md border border-amber-200 bg-white px-2 text-xs font-bold text-slate-800" />
+        <button type="button" disabled={!horaLivre} onClick={() => confirmar(horaLivre)} className="rounded-md bg-orange-500 px-3 text-[11px] font-black text-white disabled:opacity-40">Marcar</button>
+      </div>
+    </div>
+  )
+}
+
+function rotuloData(data: Date, opcoes: Intl.DateTimeFormatOptions) {
+  const texto = data.toLocaleDateString('pt-BR', opcoes)
+  return texto.charAt(0).toUpperCase() + texto.slice(1)
+}
+
+function inicioDoDia(data: Date) {
+  return new Date(data.getFullYear(), data.getMonth(), data.getDate())
+}
+
+function mesmoDia(a: Date, b: Date) {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+}
+
+function celulasDoMes(mes: Date) {
+  const primeiro = new Date(mes.getFullYear(), mes.getMonth(), 1)
+  const quantidade = new Date(mes.getFullYear(), mes.getMonth() + 1, 0).getDate()
+  const celulas: Array<Date | null> = Array.from({ length: primeiro.getDay() }, () => null)
+  for (let dia = 1; dia <= quantidade; dia += 1) celulas.push(new Date(mes.getFullYear(), mes.getMonth(), dia))
+  return celulas
 }
 
 function toDateTimeLocalValue(date: Date) {
