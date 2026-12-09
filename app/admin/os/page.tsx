@@ -299,6 +299,7 @@ export default function OrdensServicoPage() {
   const [statusFiltro, setStatusFiltro] = useState(() => lerFiltroInicialDaOs().status)
   const [filaFiltro, setFilaFiltro] = useState(() => lerFiltroInicialDaOs().fila)
   const [origemFiltro, setOrigemFiltro] = useState('TODAS')
+  const [garantidorFiltro, setGarantidorFiltro] = useState('TODAS')
   const [grupoFiltro, setGrupoFiltro] = useState('TODAS')
   const [cidadeFiltro, setCidadeFiltro] = useState('TODAS')
   const [notificacoesAberta, setNotificacoesAberta] = useState(false)
@@ -415,12 +416,22 @@ export default function OrdensServicoPage() {
       const bateStatus = statusFiltro === 'TODAS' || os.status === statusFiltro
       const bateFila = filaFiltro !== 'sem-tecnico' || getDiasSemTecnico(os) >= 3
       const bateOrigem = origemFiltro === 'TODAS' || getOrigemOsVisual(os) === origemFiltro
+      const bateGarantidor = garantidorFiltro === 'TODAS' || String(os.garantidor_id ?? '') === garantidorFiltro
       const bateGrupo = grupoFiltro === 'TODAS' || os.grupo_equipamento === grupoFiltro
       const bateCidade = cidadeFiltro === 'TODAS' || os.cliente_cidade === cidadeFiltro
 
-      return bateBusca && bateStatus && bateFila && bateOrigem && bateGrupo && bateCidade
+      return bateBusca && bateStatus && bateFila && bateOrigem && bateGarantidor && bateGrupo && bateCidade
     })
-  }, [ordens, busca, statusFiltro, filaFiltro, origemFiltro, grupoFiltro, cidadeFiltro])
+  }, [ordens, busca, statusFiltro, filaFiltro, origemFiltro, garantidorFiltro, grupoFiltro, cidadeFiltro])
+
+  const garantidorasDisponiveis = useMemo(() => {
+    const mapa = new Map<string, string>()
+    for (const os of ordens) {
+      if (!os.garantidor_id || getOrigemOsVisual(os) !== 'GARANTIA_SEGURADORA') continue
+      mapa.set(String(os.garantidor_id), os.garantidor_nome?.trim() || `Garantidor #${os.garantidor_id}`)
+    }
+    return Array.from(mapa, ([id, nome]) => ({ id, nome })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+  }, [ordens])
 
   const cidadesDisponiveis = useMemo(() => {
     return Array.from(
@@ -1493,12 +1504,35 @@ export default function OrdensServicoPage() {
 
               <select
                 value={origemFiltro}
-                onChange={(e) => setOrigemFiltro(e.target.value)}
+                onChange={(e) => {
+                  const valor = e.target.value
+                  setOrigemFiltro(valor)
+                  if (valor !== 'TODAS' && valor !== 'GARANTIA_SEGURADORA') setGarantidorFiltro('TODAS')
+                }}
+                aria-label="Filtrar por origem"
                 className="rounded-lg border border-slate-300 px-4 py-2 outline-none focus:border-orange-500"
               >
                 {ORIGEM_FILTROS.map((origem) => (
                   <option key={origem.value} value={origem.value}>
                     {origem.label}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={garantidorFiltro}
+                onChange={(e) => {
+                  const valor = e.target.value
+                  setGarantidorFiltro(valor)
+                  if (valor !== 'TODAS') setOrigemFiltro('GARANTIA_SEGURADORA')
+                }}
+                aria-label="Filtrar por garantidora"
+                className="rounded-lg border border-slate-300 px-4 py-2 outline-none focus:border-orange-500"
+              >
+                <option value="TODAS">Todas as garantidoras</option>
+                {garantidorasDisponiveis.map((garantidora) => (
+                  <option key={garantidora.id} value={garantidora.id}>
+                    {garantidora.nome}
                   </option>
                 ))}
               </select>
