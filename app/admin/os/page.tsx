@@ -1845,7 +1845,7 @@ function KanbanOSBoard({
         </div>
       </div>
 
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-2">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-2">
         {ordensHorizontais.map((os) => {
           const diasSemTecnico = getDiasSemTecnico(os)
           const temAlertaSemTecnico = diasSemTecnico >= 3

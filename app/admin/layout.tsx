@@ -449,22 +449,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="border-b border-slate-200 bg-[#f8faf9]">
-            <div className="grid grid-cols-[4.5rem_1fr_4.5rem] items-center px-2 py-2 lg:flex lg:justify-center lg:px-0">
-              <Link href="/admin/menu" className="text-sm font-semibold text-slate-800 lg:hidden">
+            <div className="flex items-center px-4 py-2 lg:hidden">
+              <Link href="/admin/menu" className="text-sm font-semibold text-slate-800">
                 Menu
               </Link>
-              <Image
-                src={acessoP4 ? '/p4-integra-logo.png' : '/logo-chame-o-tecnico.png'}
-                alt={acessoP4 ? 'P4 Integra' : 'Chame o Tecnico'}
-                width={900}
-                height={180}
-                className="mx-auto h-auto w-[180px] object-contain md:w-[320px] lg:w-[460px]"
-                priority
-              />
-              <span className="lg:hidden" aria-hidden="true" />
             </div>
             {unidades.length > 0 && (
-              <div className="border-t border-slate-200 px-4 py-2">
+              <div className="border-t border-slate-200 px-4 py-2 lg:border-t-0">
                 <div className="mx-auto flex max-w-7xl items-center justify-end gap-2">
                   <span className="hidden text-xs font-bold uppercase tracking-wide text-slate-500 md:inline">
                     {visaoGerencial ? 'Visão gerencial' : 'Empresa ativa — OS, estoque e vendas'}
