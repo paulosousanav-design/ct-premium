@@ -1454,7 +1454,7 @@ export default function OrdensServicoPage() {
         )}
 
         <section className="rounded-2xl bg-[#e8efec] p-6 shadow-sm">
-          <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="mb-4 space-y-3">
             <div>
               <h2 className="text-xl font-semibold text-slate-900">Triagem de Ordens de Serviço</h2>
               <p className="text-sm text-slate-500">
@@ -1471,13 +1471,13 @@ export default function OrdensServicoPage() {
               )}
             </div>
 
-            <div className="flex flex-col gap-3 md:flex-row">
+            <div className="flex flex-wrap items-center gap-2">
               <input
                 type="text"
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 placeholder="Buscar OS, série, cliente, equipamento..."
-                className="w-full rounded-lg border border-slate-300 px-4 py-2 outline-none focus:border-orange-500 md:w-72"
+                className={`w-full rounded-lg border px-4 py-2 outline-none focus:border-orange-500 sm:w-72 ${busca.trim() ? 'border-orange-400 bg-orange-50' : 'border-slate-300 bg-white'}`}
               />
 
               <select
@@ -1486,7 +1486,7 @@ export default function OrdensServicoPage() {
                   setStatusFiltro(e.target.value)
                   setFilaFiltro('')
                 }}
-                className="rounded-lg border border-slate-300 px-4 py-2 outline-none focus:border-orange-500"
+                className={classeFiltroOs(statusFiltro !== 'TODAS')}
               >
                 <option value="TODAS">Todas</option>
                 <option value="NOVA">Nova</option>
@@ -1510,7 +1510,7 @@ export default function OrdensServicoPage() {
                   if (valor !== 'TODAS' && valor !== 'GARANTIA_SEGURADORA') setGarantidorFiltro('TODAS')
                 }}
                 aria-label="Filtrar por origem"
-                className="rounded-lg border border-slate-300 px-4 py-2 outline-none focus:border-orange-500"
+                className={classeFiltroOs(origemFiltro !== 'TODAS')}
               >
                 {ORIGEM_FILTROS.map((origem) => (
                   <option key={origem.value} value={origem.value}>
@@ -1527,7 +1527,7 @@ export default function OrdensServicoPage() {
                   if (valor !== 'TODAS') setOrigemFiltro('GARANTIA_SEGURADORA')
                 }}
                 aria-label="Filtrar por garantidora"
-                className="rounded-lg border border-slate-300 px-4 py-2 outline-none focus:border-orange-500"
+                className={classeFiltroOs(garantidorFiltro !== 'TODAS', true)}
               >
                 <option value="TODAS">Todas as garantidoras</option>
                 {garantidorasDisponiveis.map((garantidora) => (
@@ -1541,7 +1541,7 @@ export default function OrdensServicoPage() {
                 value={grupoFiltro}
                 onChange={(e) => setGrupoFiltro(e.target.value)}
                 aria-label="Filtrar por linha"
-                className="rounded-lg border border-slate-300 px-4 py-2 outline-none focus:border-orange-500"
+                className={classeFiltroOs(grupoFiltro !== 'TODAS')}
               >
                 {GRUPOS_FILTRO.map((grupo) => (
                   <option key={grupo.value} value={grupo.value}>
@@ -1554,7 +1554,7 @@ export default function OrdensServicoPage() {
                 value={cidadeFiltro}
                 onChange={(e) => setCidadeFiltro(e.target.value)}
                 aria-label="Filtrar por cidade"
-                className="rounded-lg border border-slate-300 px-4 py-2 outline-none focus:border-orange-500"
+                className={classeFiltroOs(cidadeFiltro !== 'TODAS')}
               >
                 <option value="TODAS">Todas as cidades</option>
                 {cidadesDisponiveis.map((cidade) => (
@@ -1845,7 +1845,7 @@ function KanbanOSBoard({
         </div>
       </div>
 
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(158px,1fr))] gap-2">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-2">
         {ordensHorizontais.map((os) => {
           const diasSemTecnico = getDiasSemTecnico(os)
           const temAlertaSemTecnico = diasSemTecnico >= 3
@@ -1853,10 +1853,11 @@ function KanbanOSBoard({
           return (
           <article
             key={os.id}
-            className={`min-h-[230px] rounded-lg border bg-[#f4f7f5] p-2 shadow-sm ${
+            className={`relative min-h-[230px] overflow-hidden rounded-lg border bg-[#f4f7f5] p-2 pl-3 shadow-sm transition-shadow hover:shadow-md ${
               temAlertaSemTecnico ? 'border-red-500 ring-2 ring-red-200' : 'border-slate-300'
             }`}
           >
+            <span className={`absolute inset-y-0 left-0 w-1 ${faixaOrigemCard(os)}`} aria-hidden="true" />
             <div className="mb-2 flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="truncate text-xs font-bold text-slate-950">{os.numero_os ?? '-'}</p>
@@ -2210,6 +2211,20 @@ function Select({
       </select>
     </div>
   )
+}
+
+function classeFiltroOs(ativo: boolean, largo = false) {
+  return `w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-orange-500 sm:w-auto ${largo ? 'sm:max-w-[18rem]' : 'sm:max-w-[14rem]'} ${
+    ativo ? 'border-orange-400 bg-orange-50 font-semibold text-slate-900' : 'border-slate-300 bg-white text-slate-700'
+  }`
+}
+
+function faixaOrigemCard(os: { origem_os?: string | null; garantia?: boolean | null; garantidor_id?: number | null }) {
+  const origem = getOrigemOsVisual(os)
+  if (origem === 'PORTAL_CLIENTE') return 'bg-blue-500'
+  if (origem === 'GARANTIA_SEGURADORA') return 'bg-amber-400'
+  if (origem === 'AVULSO_ADMIN') return 'bg-violet-500'
+  return 'bg-slate-400'
 }
 
 function OrigemBadge({ origem, compact = false }: { origem?: string | null; compact?: boolean }) {
