@@ -456,24 +456,30 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             </div>
             {unidades.length > 0 && (
               <div className="border-t border-slate-200 px-4 py-2 lg:border-t-0">
-                <div className="mx-auto flex max-w-7xl items-center justify-end gap-2">
-                  <span className="hidden text-xs font-bold uppercase tracking-wide text-slate-500 md:inline">
-                    {visaoGerencial ? 'Visão gerencial' : 'Empresa ativa — OS, estoque e vendas'}
-                  </span>
-                  <select
-                    value={visaoGerencial ? escopoGerencial : unidadeSelecionadaId ?? ''}
-                    onChange={(event) => visaoGerencial
-                      ? alterarEscopoGerencial(event.target.value)
-                      : alterarUnidade(Number(event.target.value))}
-                    className="max-w-[260px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-black text-slate-800 outline-none focus:border-orange-500"
-                  >
-                    {visaoGerencial && <option value={ESCOPO_CONSOLIDADO}>Consolidado — todas as unidades</option>}
-                    {unidades.map((unidade) => (
-                      <option key={unidade.id} value={unidade.id}>
-                        {unidade.nome_fantasia}
-                      </option>
-                    ))}
-                  </select>
+                <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
+                  <p className="min-w-0 truncate text-xs text-slate-500">
+                    Tudo o que fizerem, façam de todo o coração.
+                    <span className="ml-2 text-[10px] uppercase tracking-wide text-slate-400">Colossenses 3:23</span>
+                  </p>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="hidden text-xs font-bold uppercase tracking-wide text-slate-500 md:inline">
+                      {visaoGerencial ? 'Visão gerencial' : 'Empresa ativa — OS, estoque e vendas'}
+                    </span>
+                    <select
+                      value={visaoGerencial ? escopoGerencial : unidadeSelecionadaId ?? ''}
+                      onChange={(event) => visaoGerencial
+                        ? alterarEscopoGerencial(event.target.value)
+                        : alterarUnidade(Number(event.target.value))}
+                      className="max-w-[260px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-black text-slate-800 outline-none focus:border-orange-500"
+                    >
+                      {visaoGerencial && <option value={ESCOPO_CONSOLIDADO}>Consolidado — todas as unidades</option>}
+                      {unidades.map((unidade) => (
+                        <option key={unidade.id} value={unidade.id}>
+                          {unidade.nome_fantasia}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
               </div>
             )}
