@@ -74,7 +74,7 @@ export default function AtendimentoTecnicoPage() {
   })
   const [loading, setLoading] = useState(true)
   const [salvando, setSalvando] = useState(false)
-  const [novasFotos, setNovasFotos] = useState<File[]>([])
+  const [novasPorEspaco, setNovasPorEspaco] = useState<Record<number, File>>({})
   const [fotos, setFotos] = useState<OSFoto[]>([])
   const [erro, setErro] = useState('')
   const [mensagem, setMensagem] = useState('')
@@ -123,28 +123,31 @@ export default function AtendimentoTecnicoPage() {
     setForm((prev) => ({ ...prev, [name]: value }))
   }
 
-  function handleFotosChange(event: ChangeEvent<HTMLInputElement>) {
-    const selecionadas = Array.from(event.target.files ?? [])
-    if (selecionadas.length === 0) return
-
-    setNovasFotos((prev) => {
-      const espacosDisponiveis = Math.max(0, 6 - fotos.length - prev.length)
-      return [...prev, ...selecionadas.slice(0, espacosDisponiveis)]
-    })
+  function escolherFotoNoEspaco(index: number, event: ChangeEvent<HTMLInputElement>) {
+    const arquivo = event.target.files?.[0]
     event.target.value = ''
+    if (!arquivo || index < fotos.length) return
+    setNovasPorEspaco((prev) => ({ ...prev, [index]: arquivo }))
   }
 
   function removerFotoSelecionada(index: number) {
-    setNovasFotos((prev) => prev.filter((_, itemIndex) => itemIndex !== index))
+    setNovasPorEspaco((prev) => {
+      const proximas = { ...prev }
+      delete proximas[index]
+      return proximas
+    })
   }
 
   async function uploadFotos() {
-    if (novasFotos.length === 0) return []
+    const arquivos = Object.entries(novasPorEspaco)
+      .sort(([a], [b]) => Number(a) - Number(b))
+      .map(([, arquivo]) => arquivo)
+    if (arquivos.length === 0) return []
 
     const formData = new FormData()
     formData.append('osId', osId)
     if (tecnicoId) formData.append('tecnicoId', tecnicoId)
-    novasFotos.forEach((arquivo) => formData.append('fotos', arquivo))
+    arquivos.forEach((arquivo) => formData.append('fotos', arquivo))
 
     const response = await fetch('/api/tecnico/os/fotos', {
       method: 'POST',
@@ -153,7 +156,7 @@ export default function AtendimentoTecnicoPage() {
     const data = await response.json().catch(() => null)
 
     if (!response.ok) throw new Error(data?.error ?? 'Não foi possível enviar as fotos.')
-    setNovasFotos([])
+    setNovasPorEspaco({})
     return (data?.fotos ?? []) as OSFoto[]
   }
 
@@ -164,7 +167,7 @@ export default function AtendimentoTecnicoPage() {
 
     try {
       const statusFinal = statusOverride ?? form.status
-      const totalFotosAposSelecao = fotos.length + novasFotos.length
+      const totalFotosAposSelecao = fotos.length + Object.keys(novasPorEspaco).length
 
       if (!statusOptions.some((item) => item.value === statusFinal)) {
         throw new Error('Escolha um status de atendimento para atualizar a ordem.')
@@ -203,7 +206,7 @@ export default function AtendimentoTecnicoPage() {
   }
 
   const equipamento = os ? [os.categorias?.nome, os.marcas?.nome, os.modelo].filter(Boolean).join(' / ') : '-'
-  const totalFotos = fotos.length + novasFotos.length
+  const totalFotos = fotos.length + Object.keys(novasPorEspaco).length
   const podeEnviarRevisao = totalFotos >= 4
 
   return (
@@ -282,44 +285,53 @@ export default function AtendimentoTecnicoPage() {
                     </span>
                   </div>
 
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleFotosChange}
-                    disabled={totalFotos >= 6}
-                    className="block w-full text-sm text-slate-600"
-                  />
-
-                  <p className="mt-2 text-xs font-semibold text-slate-600">
-                    Adicione uma foto por vez. Cada espaço concluído será marcado em verde.
+                  <p className="text-xs font-semibold text-slate-600">
+                    Toque em um espaço vazio para escolher a foto. Cada espaço concluído fica verde.
                   </p>
 
                   <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {Array.from({ length: 6 }).map((_, index) => {
                       const fotoSalva = fotos[index]
-                      const novaFotoIndex = index - fotos.length
-                      const fotoNova = novaFotoIndex >= 0 ? novasFotos[novaFotoIndex] : undefined
+                      const fotoNova = novasPorEspaco[index]
                       const preenchido = Boolean(fotoSalva || fotoNova)
+                      const classe = `relative min-h-28 overflow-hidden rounded-xl border-2 p-3 transition ${
+                        preenchido
+                          ? 'border-emerald-300 bg-emerald-50'
+                          : 'cursor-pointer border-dashed border-slate-300 bg-white'
+                      }`
+                      const cabecalho = (
+                        <div className="mb-2 flex items-center justify-between gap-2">
+                          <span className={`text-[10px] font-black uppercase ${index < 4 ? 'text-orange-600' : 'text-slate-400'}`}>
+                            {index < 4 ? 'Obrigatória' : 'Opcional'}
+                          </span>
+                          <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-black ${
+                            preenchido ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-400'
+                          }`}>
+                            {preenchido ? '✓' : index + 1}
+                          </span>
+                        </div>
+                      )
+
+                      if (!preenchido) {
+                        return (
+                          <label key={`espaco-foto-${index}`} className={classe}>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="sr-only"
+                              onChange={(event) => escolherFotoNoEspaco(index, event)}
+                            />
+                            {cabecalho}
+                            <div className="flex min-h-14 items-center justify-center text-center text-xs font-semibold text-slate-500">
+                              Toque para enviar
+                            </div>
+                          </label>
+                        )
+                      }
 
                       return (
-                        <div
-                          key={`espaco-foto-${index}`}
-                          className={`relative min-h-28 overflow-hidden rounded-xl border-2 p-3 transition ${
-                            preenchido
-                              ? 'border-emerald-300 bg-emerald-50'
-                              : 'border-dashed border-slate-300 bg-white'
-                          }`}
-                        >
-                          <div className="mb-2 flex items-center justify-between gap-2">
-                            <span className={`text-[10px] font-black uppercase ${index < 4 ? 'text-orange-600' : 'text-slate-400'}`}>
-                              {index < 4 ? 'Obrigatória' : 'Opcional'}
-                            </span>
-                            <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-black ${
-                              preenchido ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-400'
-                            }`}>
-                              {preenchido ? '✓' : index + 1}
-                            </span>
-                          </div>
+                        <div key={`espaco-foto-${index}`} className={classe}>
+                          {cabecalho}
 
                           {fotoSalva ? (
                             <a href={fotoSalva.url ?? '#'} target="_blank" rel="noreferrer" className="block">
@@ -329,20 +341,16 @@ export default function AtendimentoTecnicoPage() {
                               </div>
                               <p className="mt-1 truncate text-[10px] font-bold text-emerald-800">Foto enviada</p>
                             </a>
-                          ) : fotoNova ? (
+                          ) : (
                             <div>
-                              <p className="line-clamp-2 text-xs font-bold text-emerald-800">{fotoNova.name}</p>
+                              <p className="line-clamp-2 text-xs font-bold text-emerald-800">{fotoNova?.name}</p>
                               <button
                                 type="button"
-                                onClick={() => removerFotoSelecionada(novaFotoIndex)}
+                                onClick={() => removerFotoSelecionada(index)}
                                 className="mt-2 rounded-md bg-white px-2 py-1 text-[10px] font-bold text-red-600 shadow-sm"
                               >
                                 Remover
                               </button>
-                            </div>
-                          ) : (
-                            <div className="flex min-h-14 items-center justify-center text-center text-xs font-semibold text-slate-400">
-                              Aguardando foto
                             </div>
                           )}
                         </div>
