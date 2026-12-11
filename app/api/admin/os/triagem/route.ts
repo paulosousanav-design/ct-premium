@@ -51,6 +51,7 @@ type OrdemServico = {
   origem_os?: string | null
   garantia?: boolean | null
   garantidor_id?: number | null
+  referencia_garantidor?: string | null
   created_at: string
   status: string | null
   prioridade: string | null
@@ -106,9 +107,11 @@ export async function GET(request: NextRequest) {
     const temOrigemOs = await colunaExiste(supabase, 'ordens_servico', 'origem_os')
     const temGarantia = await colunaExiste(supabase, 'ordens_servico', 'garantia')
     const temGarantidor = await colunaExiste(supabase, 'ordens_servico', 'garantidor_id')
+    const temReferenciaGarantidor = await colunaExiste(supabase, 'ordens_servico', 'referencia_garantidor')
     const origemOsSelect = temOrigemOs ? 'origem_os,' : ''
     const garantiaSelect = temGarantia ? 'garantia,' : ''
     const garantidorSelect = temGarantidor ? 'garantidor_id, garantidores:garantidor_id ( nome ),' : ''
+    const referenciaGarantidorSelect = temReferenciaGarantidor ? 'referencia_garantidor,' : ''
 
     const ordensSelect = `
         id,
@@ -116,6 +119,7 @@ export async function GET(request: NextRequest) {
         ${origemOsSelect}
         ${garantiaSelect}
         ${garantidorSelect}
+        ${referenciaGarantidorSelect}
         created_at,
         status,
         prioridade,

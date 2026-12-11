@@ -41,6 +41,7 @@ type OrdemServico = {
   garantia?: boolean | null
   garantidor_id?: number | null
   garantidor_nome?: string | null
+  referencia_garantidor?: string | null
   created_at: string
   status: string | null
   prioridade: string | null
@@ -134,6 +135,7 @@ type OrdemServicoTriagemApi = {
   origem_os?: string | null
   garantia?: boolean | null
   garantidor_id?: number | null
+  referencia_garantidor?: string | null
   created_at: string
   status: string | null
   prioridade: string | null
@@ -410,7 +412,7 @@ export default function OrdensServicoPage() {
   const ordensFiltradas = useMemo(() => {
     return ordens.filter((os) => {
       const texto =
-        `${os.numero_os ?? ''} ${os.numero_serie ?? ''} ${formatarOrigemOs(os.origem_os)} ${os.garantidor_nome ?? ''} ${os.cliente_nome ?? ''} ${os.cliente_endereco ?? ''} ${os.categoria_nome ?? ''} ${os.marca_nome ?? ''} ${os.modelo ?? ''} ${os.tecnico_nome ?? ''}`.toLowerCase()
+        `${os.numero_os ?? ''} ${os.referencia_garantidor ?? ''} ${os.numero_serie ?? ''} ${formatarOrigemOs(os.origem_os)} ${os.garantidor_nome ?? ''} ${os.cliente_nome ?? ''} ${os.cliente_endereco ?? ''} ${os.categoria_nome ?? ''} ${os.marca_nome ?? ''} ${os.modelo ?? ''} ${os.tecnico_nome ?? ''}`.toLowerCase()
 
       const bateBusca = texto.includes(busca.toLowerCase().trim())
       const bateStatus = statusFiltro === 'TODAS' || os.status === statusFiltro
@@ -520,6 +522,7 @@ export default function OrdensServicoPage() {
         garantia: item.garantia ?? null,
         garantidor_id: item.garantidor_id ?? null,
         garantidor_nome: item.garantidores?.nome ?? null,
+        referencia_garantidor: item.referencia_garantidor ?? null,
         created_at: item.created_at,
         status: item.status,
         prioridade: item.prioridade,
@@ -1860,6 +1863,9 @@ function KanbanOSBoard({
             <span className={`absolute inset-y-0 left-0 w-1 ${faixaOrigemCard(os)}`} aria-hidden="true" />
             <div className="mb-2 flex items-start justify-between gap-2">
               <div className="min-w-0">
+                {os.referencia_garantidor?.trim() && (
+                  <p className="truncate text-[10px] font-bold text-amber-700">{os.referencia_garantidor.trim()}</p>
+                )}
                 <p className="truncate text-xs font-bold text-slate-950">{os.numero_os ?? '-'}</p>
                 <p className="truncate text-[11px] text-slate-500">{os.colunaLabel}</p>
               </div>
