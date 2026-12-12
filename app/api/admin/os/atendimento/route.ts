@@ -202,6 +202,7 @@ export async function GET(request: NextRequest) {
     const temUnidade = await colunaExiste(supabase, 'ordens_servico', 'unidade_id')
     const colunasOrcamentoSeparadoExistem = await colunaExiste(supabase, 'ordens_servico', 'tecnico_total')
     const colunaReferenciaGarantidorExiste = await colunaExiste(supabase, 'ordens_servico', 'referencia_garantidor')
+    const colunaAssinaturaClienteExiste = await colunaExiste(supabase, 'ordens_servico', 'assinatura_cliente_url')
     const colunaValorRecebidoClienteExiste = await colunaExiste(supabase, 'ordens_servico', 'valor_recebido_cliente')
     const colunaDataUltimoRecebimentoExiste = await colunaExiste(supabase, 'ordens_servico', 'data_ultimo_recebimento')
     const colunaFormaRecebimentoExiste = await colunaExiste(supabase, 'ordens_servico', 'forma_recebimento')
@@ -220,6 +221,7 @@ export async function GET(request: NextRequest) {
         numero_nf,
         local_compra,
         ${colunaReferenciaGarantidorExiste ? 'referencia_garantidor,' : ''}
+        ${colunaAssinaturaClienteExiste ? 'assinatura_cliente_url, assinatura_cliente_em,' : ''}
         bloqueada,
         finalizada_em,
         ${colunaEncerramentoExiste ? `

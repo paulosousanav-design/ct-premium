@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation'
 import { linkMapa, linkWhatsApp } from '@/lib/tecnico-contato'
 import { adminFetch } from '@/lib/admin-fetch'
 import { type ChangeEvent, useCallback, useEffect, useState } from 'react'
+import { AssinaturaCliente } from './assinatura-cliente'
 
 type OSDetalhe = {
   id: number
@@ -21,6 +22,8 @@ type OSDetalhe = {
   tecnico_valor_mao_obra?: number | string | null
   tecnico_total?: number | string | null
   observacao_tecnica: string | null
+  assinatura_cliente_url?: string | null
+  assinatura_cliente_em?: string | null
   fotos_count?: number
   fotos?: OSFoto[]
   clientes?: {
@@ -273,6 +276,14 @@ export default function AtendimentoTecnicoPage() {
                   <p className="mt-1 text-2xl font-black text-emerald-800">{formatCurrency(valorAcordadoTecnico(os))}</p>
                   <p className="mt-2 text-xs font-semibold text-emerald-700">Valor definido pelo administrativo. Não pode ser alterado neste portal.</p>
                 </div>
+
+                <AssinaturaCliente
+                  osId={os.id}
+                  tecnicoId={tecnicoId}
+                  url={os.assinatura_cliente_url}
+                  em={os.assinatura_cliente_em}
+                  onSalva={(url, em) => setOs((atual) => atual ? { ...atual, assinatura_cliente_url: url, assinatura_cliente_em: em } : atual)}
+                />
 
                 <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4">
                   <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">

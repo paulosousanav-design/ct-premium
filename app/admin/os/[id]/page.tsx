@@ -118,6 +118,8 @@ type OrdemServico = {
   numero_nf?: string | null
   local_compra?: string | null
   referencia_garantidor?: string | null
+  assinatura_cliente_url?: string | null
+  assinatura_cliente_em?: string | null
   bloqueada: boolean | null
   finalizada_em: string | null
   encerrada_sem_reparo_em?: string | null
@@ -1480,6 +1482,18 @@ export default function OrdemServicoAtendimentoPage() {
             </button>
           </div>
         </header>
+
+        {os.assinatura_cliente_url && (
+          <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <p className="text-sm font-bold text-slate-950">Assinatura do cliente no celular</p>
+            <p className="mt-1 text-xs text-slate-500">A folha impressa continua com o espaço em branco.</p>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={os.assinatura_cliente_url} alt="Assinatura do cliente" className="mt-3 h-24 rounded-lg border border-slate-200 bg-white object-contain" />
+            {os.assinatura_cliente_em && (
+              <p className="mt-2 text-xs font-semibold text-slate-500">Assinado em {formatDate(os.assinatura_cliente_em)}</p>
+            )}
+          </div>
+        )}
 
         {os.status === 'FINALIZADA' && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">

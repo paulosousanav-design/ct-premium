@@ -61,6 +61,7 @@ const menuGrupos: MenuGrupo[] = [
       { label: 'Dashboard', href: '/admin/dashboard', permissao: 'dashboard', icone: '▦' },
       { label: 'Ordens de Serviço', href: '/admin/os', permissao: 'os', icone: '▤' },
       { label: 'Finalizadas', href: '/admin/finalizadas', permissao: 'finalizadas', icone: '✓' },
+      { label: 'Preventivas', href: '/admin/preventivas', permissao: 'os', icone: '↺' },
       { label: 'Retirada de equipamentos', href: '/admin/retiradas', permissao: 'os', icone: '↗' },
       { label: 'Aprovação', href: '/admin/aprovacao', permissao: 'aprovacao', icone: '✓' },
       { label: 'Rotas', href: '/admin/rotas', permissao: 'rotas', icone: '⌖' },
