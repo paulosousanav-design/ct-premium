@@ -34,12 +34,14 @@ export async function GET(request: NextRequest) {
     }
 
     const supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } })
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const supabaseLoose = supabase as any
     const temEntrega = await colunaExiste(supabase, 'equipamento_entregue_em')
     const temEquipamento = await colunaExiste(supabase, 'equipamento_id')
     const desde = new Date()
     desde.setMonth(desde.getMonth() - 24)
 
-    const { data, error } = await supabase
+    const { data, error } = await supabaseLoose
       .from('ordens_servico')
       .select(`
         id, numero_os, cliente_id, finalizada_em, modelo, numero_serie,
@@ -107,15 +109,15 @@ export async function GET(request: NextRequest) {
   }
 }
 
-function colunaExiste(supabase: ReturnType<typeof createClient>, coluna: string) {
+function colunaExiste(supabase: { from: (tabela: string) => { select: (coluna: string) => { limit: (n: number) => PromiseLike<{ error: unknown }> } } }, coluna: string) {
   return supabase.from('ordens_servico').select(coluna).limit(0).then(({ error }) => !error)
 }
 
-function primeiraRelacao(relacao: Relacao) {
+function primeiraRelacao(relacao?: Relacao) {
   return Array.isArray(relacao) ? relacao[0] : relacao
 }
 
-function nomeRelacao(relacao: Relacao) {
+function nomeRelacao(relacao?: Relacao) {
   return primeiraRelacao(relacao)?.nome ?? ''
 }
 
