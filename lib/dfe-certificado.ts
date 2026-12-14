@@ -36,6 +36,16 @@ function pfxAceitoPeloServidor(pfx: Buffer, senha: string) {
   }
 }
 
+export function pemDoPfx(pfx: Buffer, senha: string) {
+  const aberto = abrirPfx(pfx, senha)
+  const certificado = aberto.certificados[0]
+  if (!certificado) throw new Error('PFX_INVALIDO')
+  return {
+    chavePem: forge.pki.privateKeyToPem(aberto.chave),
+    certificadoPem: forge.pki.certificateToPem(certificado),
+  }
+}
+
 function abrirPfx(pfx: Buffer, senha: string) {
   try {
     const asn1 = forge.asn1.fromDer(forge.util.createBuffer(pfx.toString('binary')))

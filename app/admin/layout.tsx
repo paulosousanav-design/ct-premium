@@ -77,6 +77,7 @@ const menuGrupos: MenuGrupo[] = [
     titulo: 'Dinheiro',
     itens: [
       { label: 'Financeiro', href: '/admin/financeiro', permissao: 'financeiro', icone: '$' },
+      { label: 'NFS-e', href: '/admin/nfse', permissao: 'financeiro', icone: 'N' },
       { label: 'Fechamento de caixa', href: '/admin/financeiro/caixa', permissao: 'financeiro', icone: '▣' },
       { label: 'DRE gerencial', href: '/admin/financeiro/dre', permissao: 'dre', icone: '▥' },
       { label: 'Vendas', href: '/admin/vendas', permissao: 'vendas', icone: '▣' },
