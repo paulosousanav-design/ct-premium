@@ -14,7 +14,7 @@ export function HomeHeader({ ativo }: { ativo: Item }) {
   return (
     <header className="home-shell home-header">
       <Link href="/" aria-label="Chame o Tecnico">
-        <Image src="/logo-chame-o-tecnico.png" alt="Chame o Tecnico" width={360} height={95} className="home-logo h-auto w-[260px]" priority />
+        <Image src="/logo-header.png" alt="Chame o Técnico" width={644} height={174} className="home-logo h-auto w-[250px]" priority />
       </Link>
 
       <nav className="home-nav">
@@ -23,7 +23,7 @@ export function HomeHeader({ ativo }: { ativo: Item }) {
             {item.label}
           </Link>
         ))}
-        <Link href="/abrir-chamado" className="top-cta">Abrir chamado</Link>
+        <Link href="/cadastro-tecnico" className="top-cta">Quero me cadastrar</Link>
       </nav>
     </header>
   )

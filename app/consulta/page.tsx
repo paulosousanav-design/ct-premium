@@ -1,6 +1,7 @@
 'use client'
 
 import { type ChangeEvent, type FormEvent, useEffect, useMemo, useState } from 'react'
+import { HomeHeader } from '@/components/home-header'
 
 type ConsultaForm = {
   numeroOs: string
@@ -217,35 +218,29 @@ export default function ConsultaPage() {
   const podeResponderOrcamento =
     !semValores && resultado?.os.orcamento_status === 'PENDENTE' && totalGeral > 0 && !atendimentoEncerrado
 
+  const rastro = rastroDaOs(resultado?.os.status, podeResponderOrcamento)
+
   return (
-    <main className="min-h-screen bg-slate-100 px-4 py-6 md:px-6">
-      <div className="mx-auto max-w-6xl space-y-6">
-        <header className="rounded-2xl bg-white p-6 shadow-sm">
-          <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+    <main className="home-page">
+      <HomeHeader ativo="consulta" />
+      <div className="home-shell consulta">
+        <section className="consulta-card">
+          <div className="consulta-topo">
             <div>
-              <p className="text-sm font-medium uppercase tracking-wide text-orange-500">
-                Portal do Cliente
-              </p>
-              <h1 className="text-3xl font-bold text-slate-900">Consultar chamado</h1>
-              <p className="mt-1 text-slate-500">
-                Informe o número da OS e o WhatsApp usado no cadastro.
-              </p>
+              <span>Acompanhamento</span>
+              <h1>Acompanhar OS</h1>
+              <p>Informe o número da OS e o WhatsApp usado no cadastro.</p>
             </div>
-
-            <div className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
-              A consulta é privada e mostra apenas o seu chamado.
-            </div>
+            <p className="consulta-nota">A consulta é privada e mostra apenas o seu chamado.</p>
           </div>
-        </header>
 
-        <section className="rounded-2xl bg-white p-6 shadow-sm">
-          <form onSubmit={handleSubmit} className="grid gap-4 md:grid-cols-[1.2fr_1fr_auto]">
+          <form onSubmit={handleSubmit} className="consulta-form">
             <Input
               label="Número da OS"
               name="numeroOs"
               value={form.numeroOs}
               onChange={handleChange}
-              placeholder="CT260620123456"
+              placeholder="CT000000"
             />
 
             <Input
@@ -253,14 +248,10 @@ export default function ConsultaPage() {
               name="whatsapp"
               value={form.whatsapp}
               onChange={handleChange}
-              placeholder="(67) 99999-9999"
+              placeholder="(00) 00000-0000"
             />
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="mt-auto rounded-lg bg-orange-500 px-6 py-3 font-semibold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-70"
-            >
+            <button type="submit" disabled={loading}>
               {loading ? 'Consultando...' : 'Consultar'}
             </button>
           </form>
@@ -279,17 +270,35 @@ export default function ConsultaPage() {
         </section>
 
         {resultado && (
-          <div className="space-y-6">
-            <section className="rounded-2xl bg-slate-950 p-6 text-white shadow-sm">
-              <p className="text-xs font-bold uppercase tracking-wide text-orange-400">
-                {resultado.os.numero_os ?? 'OS'}
-              </p>
-              <h2 className="mt-2 text-2xl font-black">
-                {podeResponderOrcamento ? 'Aguardando a sua aprovação' : formatarStatusOs(resultado.os.status)}
-              </h2>
-              <p className="mt-2 text-sm text-slate-300">
-                {textoDoAndamento(resultado.os.status, podeResponderOrcamento, semValores)}
-              </p>
+          <div className="consulta-resultado">
+            <section className="os-exemplo consulta-os">
+              <div className="os-ficha">
+                <p>Sua ordem</p>
+                <strong>{resultado.os.numero_os ?? 'OS'}</strong>
+                <span>{podeResponderOrcamento ? 'Aguardando a sua aprovação' : formatarStatusOs(resultado.os.status)}</span>
+                <dl>
+                  <div>
+                    <dt>Equipamento</dt>
+                    <dd>
+                      {[resultado.os.categoria?.nome, resultado.os.marca?.nome, resultado.os.modelo]
+                        .filter(Boolean)
+                        .join(' · ') || 'Não informado'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Situação</dt>
+                    <dd>{textoDoAndamento(resultado.os.status, podeResponderOrcamento, semValores)}</dd>
+                  </div>
+                </dl>
+              </div>
+              <ol className="os-rastro">
+                {rastro.map((passo) => (
+                  <li key={passo.titulo} data-estado={passo.estado}>
+                    <h3>{passo.titulo}</h3>
+                    <p>{passo.detalhe}</p>
+                  </li>
+                ))}
+              </ol>
             </section>
 
             <section className="rounded-2xl bg-white p-6 shadow-sm">
@@ -399,6 +408,59 @@ export default function ConsultaPage() {
   )
 }
 
+const PASSOS_RASTRO = [
+  { titulo: 'Em triagem', detalhe: 'A ordem entra na rede.' },
+  { titulo: 'Em atendimento', detalhe: 'O técnico parceiro conduz o serviço.' },
+  { titulo: 'Aguardando aprovação', detalhe: 'O orçamento fica registrado na ordem.' },
+  { titulo: 'Aguardando peça', detalhe: 'A peça segue no mesmo registro.' },
+  { titulo: 'Finalizada', detalhe: 'Garantia e encerramento fecham a OS.' },
+]
+
+function indiceRastro(status?: string | null) {
+  switch (String(status ?? '')) {
+    case 'NOVA':
+    case 'EM_TRIAGEM':
+      return 0
+    case 'AGUARDANDO_COLETA':
+    case 'EM_ATENDIMENTO':
+    case 'CRITICA':
+      return 1
+    case 'AGUARDANDO_APROVACAO':
+      return 2
+    case 'AGUARDANDO_PECA':
+      return 3
+    case 'PRONTO_AGUARDANDO_ENTREGA':
+    case 'FINALIZADA':
+    case 'ENCERRADA_SEM_REPARO':
+      return 4
+    default:
+      return 0
+  }
+}
+
+function rastroDaOs(status?: string | null, aguardandoDecisao = false) {
+  const atual = aguardandoDecisao ? 2 : indiceRastro(status)
+  const codigo = String(status ?? '')
+
+  return PASSOS_RASTRO.map((passo, indice) => {
+    let titulo = passo.titulo
+    let detalhe = passo.detalhe
+
+    if (indice === 4 && codigo === 'ENCERRADA_SEM_REPARO') {
+      titulo = 'Encerrada sem reparo'
+      detalhe = 'O chamado foi encerrado sem o reparo.'
+    } else if (indice === 4 && codigo === 'PRONTO_AGUARDANDO_ENTREGA') {
+      detalhe = 'O serviço foi concluído e aguarda a entrega.'
+    }
+
+    return {
+      titulo,
+      detalhe,
+      estado: indice < atual ? 'feito' : indice === atual ? 'agora' : 'depois',
+    }
+  })
+}
+
 function Input({
   label,
   name,
@@ -421,7 +483,7 @@ function Input({
         value={value}
         onChange={onChange}
         placeholder={placeholder}
-        className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-orange-500"
+        className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-orange-500"
       />
     </div>
   )

@@ -1,7 +1,7 @@
 'use client'
 
-import Image from 'next/image'
 import { type ChangeEvent, type FormEvent, useCallback, useEffect, useState } from 'react'
+import { HomeHeader } from '@/components/home-header'
 
 type FormState = {
   nome: string
@@ -32,6 +32,7 @@ const especialidadesDisponiveis = [
   'Forno',
   'Micro-ondas',
   'Adega',
+  'Informática',
   'Outros',
 ]
 
@@ -161,12 +162,12 @@ export default function CadastroTecnicoPage() {
     }
 
     if (!form.aceiteLgpd) {
-      setErro('Confirme a autorizacao de uso dos dados para enviar o cadastro.')
+      setErro('Confirme a autorização de uso dos dados para enviar o cadastro.')
       return
     }
 
     if (!form.aceitePrestador) {
-      setErro('Confirme o aceite de prestador de servico terceirizado para enviar o cadastro.')
+      setErro('Confirme o aceite de prestador de serviço terceirizado para enviar o cadastro.')
       return
     }
 
@@ -179,7 +180,7 @@ export default function CadastroTecnicoPage() {
       })
 
       const data = await response.json().catch(() => null)
-      if (!response.ok) throw new Error(data?.error ?? 'Nao foi possivel enviar seu cadastro.')
+      if (!response.ok) throw new Error(data?.error ?? 'Não foi possível enviar seu cadastro.')
 
       const avisos = Array.isArray(data?.avisos) ? data.avisos.join(' ') : ''
       setMensagem(
@@ -199,46 +200,40 @@ export default function CadastroTecnicoPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-800 px-4 py-5">
-      <div className="mx-auto max-w-6xl">
-        <header className="mb-4 flex flex-col gap-4 rounded-xl border border-slate-700 bg-slate-950 px-5 py-4 shadow-sm md:flex-row md:items-center md:justify-between">
-          <div className="flex items-center gap-4">
-            <div className="rounded-lg bg-white px-3 py-2">
-              <Image src="/logo-ct.png" alt="Chame o Tecnico" width={150} height={65} className="h-auto w-[130px]" />
-            </div>
+    <main className="home-page">
+      <HomeHeader ativo="parceiro" />
+      <div className="home-shell cadastro">
+        <form onSubmit={enviarCadastro} action="/api/tecnicos/autocadastro" method="post" className="cadastro-card">
+          <div className="cadastro-topo">
             <div>
-              <h1 className="text-2xl font-bold text-white">Auto cadastro de tecnico</h1>
-              <p className="text-sm text-slate-300">Preencha seus dados para atuar como parceiro credenciado.</p>
+              <span>Seja parceiro</span>
+              <h1>Cadastro de técnico parceiro</h1>
+              <p>Preencha seus dados para receber chamados na sua cidade.</p>
             </div>
+            <p className="cadastro-nota">A equipe analisa e retorna pelo WhatsApp.</p>
           </div>
-          <span className="w-fit rounded-full bg-orange-500 px-4 py-2 text-sm font-semibold text-white">
-            Analise da equipe
-          </span>
-        </header>
-
-        <form onSubmit={enviarCadastro} action="/api/tecnicos/autocadastro" method="post" className="rounded-xl bg-slate-50 p-4 shadow-sm md:p-5">
           {erro && <div className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{erro}</div>}
           {mensagem && <div className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{mensagem}</div>}
 
           <section className="space-y-3">
-            <SectionTitle title="Identificacao" />
+            <SectionTitle title="Identificação" />
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              <Input label="Nome do tecnico *" name="nome" value={form.nome} onChange={handleChange} required />
-              <Input label="Empresa" name="empresa" value={form.empresa} onChange={handleChange} placeholder="Ex.: RCL Eletrica" />
+              <Input label="Nome do técnico *" name="nome" value={form.nome} onChange={handleChange} required />
+              <Input label="Empresa" name="empresa" value={form.empresa} onChange={handleChange} placeholder="Opcional" />
               <Input label="CPF/CNPJ" name="cpfCnpj" value={form.cpfCnpj} onChange={handleChange} maxLength={18} inputMode="numeric" />
-              <Input label="Chave PIX" name="chavePix" value={form.chavePix} onChange={handleChange} placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatoria" />
+              <Input label="Chave PIX" name="chavePix" value={form.chavePix} onChange={handleChange} placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória" />
               <Input label="WhatsApp *" name="whatsapp" value={form.whatsapp} onChange={handleChange} maxLength={15} inputMode="numeric" required />
               <Input label="E-mail" name="email" value={form.email} onChange={handleChange} />
             </div>
           </section>
 
           <section className="mt-5 space-y-3">
-            <SectionTitle title="Endereco base" />
+            <SectionTitle title="Endereço base" />
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
               <Input label={buscandoCep ? 'CEP buscando...' : 'CEP'} name="cep" value={form.cep} onChange={handleChange} maxLength={9} inputMode="numeric" />
               <Input label="Logradouro" name="logradouro" value={form.logradouro} onChange={handleChange} wide />
-              <Input label="Numero" name="numero" value={form.numero} onChange={handleChange} />
-              <Input label="Referencia" name="referencia" value={form.referencia} onChange={handleChange} wide />
+              <Input label="Número" name="numero" value={form.numero} onChange={handleChange} />
+              <Input label="Referência" name="referencia" value={form.referencia} onChange={handleChange} wide />
               <Input label="Bairro" name="bairro" value={form.bairro} onChange={handleChange} />
               <Input label="Cidade base" name="cidade" value={form.cidade} onChange={handleChange} />
               <Input label="Estado" name="estado" value={form.estado} onChange={handleChange} maxLength={2} />
@@ -246,7 +241,7 @@ export default function CadastroTecnicoPage() {
           </section>
 
           <section className="mt-5 space-y-3">
-            <SectionTitle title="Experiencia e atendimento" />
+            <SectionTitle title="Experiência e atendimento" />
             <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
               {especialidadesDisponiveis.map((especialidade) => {
                 const checked = form.especialidades.includes(especialidade)
@@ -254,10 +249,10 @@ export default function CadastroTecnicoPage() {
                 return (
                   <label
                     key={especialidade}
-                    className={`tecnico-specialty flex min-h-14 cursor-pointer items-center justify-center rounded-lg border px-5 py-3.5 text-center text-base font-bold transition ${
+                    className={`tecnico-specialty flex min-h-10 cursor-pointer items-center justify-center rounded-lg border px-3 py-2 text-center text-sm font-bold transition ${
                       checked
-                        ? 'border-orange-500 bg-orange-500 text-white shadow-sm'
-                        : 'border-slate-300 bg-white text-slate-700 hover:border-orange-300 hover:bg-orange-50'
+                        ? 'border-[#ff6b00] bg-[#ff6b00] text-white shadow-sm'
+                        : 'border-slate-300 bg-white text-slate-700 hover:border-[#ffb07a] hover:bg-[#fff4eb]'
                     }`}
                   >
                     <input
@@ -277,9 +272,9 @@ export default function CadastroTecnicoPage() {
               name="experiencia"
               value={form.experiencia}
               onChange={handleChange}
-              rows={5}
-              className="w-full rounded-lg border border-slate-300 bg-white px-5 py-4 text-base outline-none focus:border-orange-500"
-              placeholder="Conte quais equipamentos atende, regioes, disponibilidade e observacoes importantes..."
+              rows={3}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#ff6b00]"
+              placeholder="Conte quais equipamentos atende, regiões, disponibilidade e observações importantes..."
             />
           </section>
 
@@ -291,9 +286,9 @@ export default function CadastroTecnicoPage() {
               checked={form.aceiteLgpd}
               onChange={handleChange}
               required
-              className="mt-1 h-4 w-4 accent-orange-500"
+              className="mt-1 h-4 w-4 accent-[#ff6b00]"
             />
-            <span>Autorizo o uso dos meus dados para analise do cadastro, contato pelo WhatsApp e gestao de parceria, conforme a LGPD.</span>
+            <span>Autorizo o uso dos meus dados para análise do cadastro, contato pelo WhatsApp e gestão de parceria, conforme a LGPD.</span>
           </label>
 
           <label className="mt-3 flex items-start gap-3 rounded-lg border border-orange-100 bg-orange-50 px-4 py-3 text-sm font-semibold text-slate-700">
@@ -304,7 +299,7 @@ export default function CadastroTecnicoPage() {
               checked={form.aceitePrestador}
               onChange={handleChange}
               required
-              className="mt-1 h-4 w-4 accent-orange-500"
+              className="mt-1 h-4 w-4 accent-[#ff6b00]"
             />
             <span>
               Declaro ciência de que este cadastro é para atuação como prestador de serviço parceiro/terceirizado, sem gerar vínculo empregatício automático com a plataforma Chame o Técnico, ficando sujeito à análise e aprovação da equipe.
@@ -315,7 +310,7 @@ export default function CadastroTecnicoPage() {
             <button
               type="submit"
               disabled={enviando}
-              className="rounded-lg bg-orange-500 px-8 py-4 text-base font-semibold text-white shadow-sm transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-70"
+              className="cadastro-enviar"
             >
               {enviando ? 'Enviando...' : 'Enviar cadastro'}
             </button>
@@ -353,7 +348,7 @@ function Input({
 }) {
   return (
     <div className={wide ? 'xl:col-span-2' : ''}>
-      <label className="mb-2 block text-xs font-bold uppercase text-slate-600">{label}</label>
+      <label className="mb-1 block text-xs font-bold uppercase text-slate-600">{label}</label>
       <input
         type="text"
         name={name}
@@ -363,7 +358,7 @@ function Input({
         inputMode={inputMode}
         required={required}
         placeholder={placeholder}
-        className="w-full rounded-lg border border-slate-300 bg-white px-5 py-4 text-base outline-none focus:border-orange-500"
+        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#ff6b00]"
       />
     </div>
   )

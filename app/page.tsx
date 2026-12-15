@@ -5,22 +5,21 @@ import { useEffect, useState } from 'react'
 import { HomeHeader } from '@/components/home-header'
 
 const categoriasVisuais = [
-  { nome: 'Smart TV', solucao: 'Sem imagem ou sem som' },
-  { nome: 'Ar Condicionado', solucao: 'Não climatiza ou não liga' },
-  { nome: 'Refrigerador', solucao: 'Não gela ou não forma gelo' },
-  { nome: 'Lavadora', solucao: 'Não centrifuga ou não drena' },
-  { nome: 'Inversor Solar', solucao: 'Falha de geração ou alarme' },
-  { nome: 'Informática', solucao: 'Não liga ou está lento' },
-  { nome: 'Outros serviços', solucao: 'Outro equipamento com defeito' },
+  { nome: 'Smart TV', solucao: 'Imagem, som e placa' },
+  { nome: 'Ar Condicionado', solucao: 'Climatização e partida' },
+  { nome: 'Refrigerador', solucao: 'Refrigeração e gelo' },
+  { nome: 'Lavadora', solucao: 'Lavagem e drenagem' },
+  { nome: 'Inversor Solar', solucao: 'Geração e alarme' },
+  { nome: 'Informática', solucao: 'Partida e desempenho' },
+  { nome: 'Outros serviços', solucao: 'Demais equipamentos' },
 ]
 
-const solucoes = [
-  { numero: '01', titulo: 'Diagnóstico no local', texto: 'O técnico avalia o equipamento na sua casa e aponta a causa.' },
-  { numero: '02', titulo: 'Reparo em domicílio', texto: 'O conserto acontece no endereço do atendimento.' },
-  { numero: '03', titulo: 'Orçamento antes de autorizar', texto: 'Você aprova o valor antes do serviço seguir.' },
-  { numero: '04', titulo: 'Peça e mão de obra', texto: 'Quando o reparo pede peça, ela entra no mesmo orçamento.' },
-  { numero: '05', titulo: 'Garantia do serviço', texto: 'O reparo executado fica coberto pelo atendimento.' },
-  { numero: '06', titulo: 'Acompanhamento da OS', texto: 'Andamento, orçamento e conclusão ficam na sua ordem.' },
+const rastroOs = [
+  { status: 'Em triagem', detalhe: 'Origem registrada: fabricante.', estado: 'feito' },
+  { status: 'Em atendimento', detalhe: 'Parceiro credenciado no local.', estado: 'feito' },
+  { status: 'Aguardando aprovação', detalhe: 'Orçamento de peça e mão de obra na ordem.', estado: 'feito' },
+  { status: 'Aguardando peça', detalhe: 'A peça segue no mesmo registro.', estado: 'agora' },
+  { status: 'Finalizada', detalhe: 'Garantia e encerramento fecham a OS.', estado: 'depois' },
 ]
 
 const marcasAtendidas = [
@@ -39,32 +38,11 @@ const marcasAtendidas = [
   { nome: 'Philips', src: '/brand-philips.svg' },
 ]
 
-const parcerias = [
-  {
-    empresa: 'Eletrônica Paulista',
-    desde: '1997',
-    logos: [{ src: '/brand-lg-flat.svg', alt: 'LG' }],
-    seguradoras: [
-      { src: '/brand-gazin-seguros.png', alt: 'Gazin Seguros' },
-      { src: '/brand-zurich.svg', alt: 'Zurich' },
-    ],
-  },
-  {
-    empresa: 'Smart Electro',
-    desde: '2019',
-    logos: [
-      { src: '/brand-tcl.svg', alt: 'TCL' },
-      { src: '/brand-intelbras.svg', alt: 'Intelbras' },
-      { src: '/brand-sms.png', alt: 'SMS Legrand' },
-    ],
-  },
-]
-
 const passos = [
-  { numero: '1', titulo: 'Descreva o problema', texto: 'Conte o que aconteceu com o equipamento.' },
-  { numero: '2', titulo: 'Confirme o atendimento', texto: 'A equipe verifica a disponibilidade na sua região.' },
-  { numero: '3', titulo: 'Receba a solução', texto: 'O técnico diagnostica no local e apresenta o reparo.' },
-  { numero: '4', titulo: 'Aprove e acompanhe', texto: 'Você autoriza o orçamento e segue a OS até o fim.' },
+  { numero: '1', titulo: 'Padrão único', texto: 'Qualquer cidade opera a mesma ordem de serviço.' },
+  { numero: '2', titulo: 'Técnico credenciado', texto: 'O parceiro entra na rede antes de receber chamado.' },
+  { numero: '3', titulo: 'Rastro da OS', texto: 'Andamento e orçamento ficam consultáveis na ordem.' },
+  { numero: '4', titulo: 'Quem contrata', texto: 'Fabricante, seguradora e contrato acompanham o serviço.' },
 ]
 
 export default function Home() {
@@ -90,21 +68,21 @@ export default function Home() {
           <div className="hero-image" />
 
           <div className="hero-copy">
-            <p className="hero-kicker"><i />Suporte conectado</p>
+            <p className="hero-kicker"><i />Expansão pelo Brasil</p>
             <h1 className="hero-title">
-              Seu equipamento merece <span>cuidado</span> especializado!
+              Sua cidade pode <span>entrar</span> na rede
             </h1>
-            <p>Suporte técnico em domicílio: diagnóstico, solução e acompanhamento da sua OS.</p>
+            <p>Técnicos parceiros se cadastram agora. O chamado do cliente abre conforme a rede chega na região.</p>
 
             <div className="check-list">
-              <Check text="Diagnóstico no local" />
-              <Check text="Orçamento antes do reparo" />
-              <Check text="Garantia do serviço" />
+              <Check text="Chamados na sua cidade" />
+              <Check text="Fabricantes, seguradoras e contratos" />
+              <Check text="Cadastro rápido e sem custo" />
               <Check text="Acompanhamento da OS" />
             </div>
 
             <div className="hero-actions">
-              <Link href="/abrir-chamado" className="primary-action">Abrir chamado agora</Link>
+              <Link href="/cadastro-tecnico" className="primary-action">Quero me cadastrar</Link>
               <Link href="/consulta" className="secondary-action">Acompanhar OS</Link>
             </div>
           </div>
@@ -137,39 +115,46 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="home-shell parcerias" aria-labelledby="parcerias-autorizadas">
-        <div className="parcerias-head">
-          <span>Rede de atendimento</span>
-          <h2 id="parcerias-autorizadas">Parcerias autorizadas</h2>
-        </div>
-        <div className="parcerias-grid">
-          {parcerias.map((item) => (
-            <article key={item.empresa} className="parceria-card">
-              <span>Autorizada</span>
-              <div className="parceria-titulo">
-                <h3>{item.empresa}</h3>
-                <p className="parceria-desde">
-                  <span>Desde</span>
-                  <strong>{item.desde}</strong>
-                </p>
-              </div>
-              <div className="parceria-logos">
-                {item.logos.map((logo) => (
-                  <img key={logo.alt} src={logo.src} alt={logo.alt} />
-                ))}
-              </div>
-              {('seguradoras' in item) && item.seguradoras && (
-                <>
-                  <span className="parceria-kicker">Seguradoras</span>
-                  <div className="parceria-logos">
-                    {item.seguradoras.map((marca) => (
-                      <img key={marca.alt} src={marca.src} alt={marca.alt} />
-                    ))}
-                  </div>
-                </>
-              )}
-            </article>
-          ))}
+      <section className="home-shell expansao" aria-labelledby="expansao-rede">
+        <div className="expansao-card">
+          <div className="expansao-copy">
+            <span className="expansao-kicker">Expansão pelo Brasil</span>
+            <h2 id="expansao-rede">Sua região pode <span>entrar na rede</span></h2>
+            <p>Cadastre-se como técnico parceiro e receba chamados na sua cidade.</p>
+            <p className="expansao-origem">Chamados de fabricantes, seguradoras e contratos.</p>
+            <ul className="expansao-ganhos">
+              <li>
+                <span className="expansao-ganho-icone"><IconeMao /></span>
+                Seja um parceiro
+              </li>
+              <li>
+                <span className="expansao-ganho-icone"><IconeFone /></span>
+                Receba chamados
+              </li>
+              <li>
+                <span className="expansao-ganho-icone"><IconeGrafico /></span>
+                Aumente seus clientes
+              </li>
+            </ul>
+          </div>
+          <div className="expansao-mapa-wrap">
+            <span className="expansao-orbita" aria-hidden="true" />
+            <img src="/mapa-rede.svg" alt="" className="expansao-mapa" />
+            <span className="expansao-pino">
+              <span className="expansao-pino-miolo">
+                <img src="/marca-ct-clara.png" alt="Chame o Técnico" />
+              </span>
+            </span>
+          </div>
+          <aside className="expansao-painel">
+            <div className="expansao-painel-topo">
+              <span className="expansao-painel-icone"><IconeTecnico /></span>
+              <strong>Cadastre-se <span>agora</span></strong>
+            </div>
+            <p>Faça parte da nossa rede de técnicos parceiros.</p>
+            <Link href="/cadastro-tecnico">Quero me cadastrar</Link>
+            <small><IconeEscudo /> É rápido, fácil e sem custo</small>
+          </aside>
         </div>
       </section>
 
@@ -190,24 +175,48 @@ export default function Home() {
         <div className="solutions">
           <div className="solutions-head">
             <div>
-              <span>Suporte ao cliente</span>
-              <h2>A solução chega até você</h2>
+              <span>Gestão da rede</span>
+              <h2>Uma OS conduz cada atendimento</h2>
             </div>
-            <p>Do diagnóstico à conclusão, o atendimento do seu equipamento fica registrado na OS.</p>
+            <p>O mesmo padrão em qualquer cidade. A ordem abaixo é um exemplo do rastro.</p>
           </div>
-          <div className="solutions-grid">
-            {solucoes.map((item) => (
-              <article key={item.numero} className="solution-card">
-                <span>{item.numero}</span>
-                <h3>{item.titulo}</h3>
-                <p>{item.texto}</p>
-              </article>
-            ))}
+          <div className="os-exemplo">
+            <div className="os-ficha">
+              <p>Exemplo de ordem</p>
+              <strong>CT · exemplo</strong>
+              <span>Aguardando peça</span>
+              <dl>
+                <div>
+                  <dt>Equipamento</dt>
+                  <dd>Smart TV</dd>
+                </div>
+                <div>
+                  <dt>Origem</dt>
+                  <dd>Fabricante</dd>
+                </div>
+                <div>
+                  <dt>Técnico</dt>
+                  <dd>Parceiro credenciado</dd>
+                </div>
+                <div>
+                  <dt>Orçamento</dt>
+                  <dd>Peça e mão de obra</dd>
+                </div>
+              </dl>
+            </div>
+            <ol className="os-rastro">
+              {rastroOs.map((item) => (
+                <li key={item.status} data-estado={item.estado}>
+                  <h3>{item.status}</h3>
+                  <p>{item.detalhe}</p>
+                </li>
+              ))}
+            </ol>
           </div>
         </div>
 
-        <h2 className="section-title">O que resolvemos</h2>
-        <p className="section-lead">Problemas comuns no equipamento de casa. O suporte começa pelo diagnóstico.</p>
+        <h2 className="section-title">O que a OS atende</h2>
+        <p className="section-lead">Cada tipo segue a mesma ordem, em qualquer cidade.</p>
         <div className="categories">
           {categoriasVisuais.map((item) => (
             <div key={item.nome} className="category-card">
@@ -219,8 +228,8 @@ export default function Home() {
 
         <div className="steps-wrap">
           <div className="steps-title">
-            <span>Fluxo do atendimento</span>
-            <h2>Como funciona?</h2>
+            <span>Plataforma</span>
+            <h2>Como a rede opera</h2>
           </div>
           <div className="steps">
             {passos.map((passo) => (
@@ -235,33 +244,85 @@ export default function Home() {
 
         <div className="home-close">
           <div>
-            <span className="close-kicker">Chamado online</span>
-            <h2>Pronto para chamar o técnico?</h2>
-            <p>Descreva o problema na página do chamado. A equipe confirma o atendimento e segue com você até a solução.</p>
+            <span className="close-kicker">Chamado do cliente</span>
+            <h2>A abertura acompanha a rede</h2>
+            <p>Enquanto novas cidades entram, o cadastro do técnico já está aberto.</p>
           </div>
-          <Link href="/abrir-chamado">Abrir chamado</Link>
-        </div>
-
-        <div className="partner">
-          <div className="partner-card">
-            <div>
-              <h2>Você é técnico?<br /><span>Seja um parceiro!</span></h2>
-              <p>Receba chamados na sua região e acompanhe seus atendimentos.</p>
-            </div>
-            <Link href="/cadastro-tecnico">Quero ser parceiro</Link>
-          </div>
-
+          <Link href="/cadastro-tecnico">Quero me cadastrar</Link>
         </div>
 
         <footer className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-5 py-8 text-sm text-slate-600">
           <span>© 2026 Chame o Técnico</span>
-          <nav aria-label="Informações legais" className="flex flex-wrap gap-5 font-bold">
+          <nav aria-label="Informações do site" className="flex flex-wrap items-center gap-5 font-bold">
+            <a href="https://www.instagram.com/chameotecnico/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 hover:text-blue-700">
+              <IconeInstagram />
+              @chameotecnico
+            </a>
             <Link href="/privacidade" className="hover:text-blue-700">Política de Privacidade</Link>
             <Link href="/termos" className="hover:text-blue-700">Termos de Serviço</Link>
           </nav>
         </footer>
       </section>
     </main>
+  )
+}
+
+function IconeInstagram() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4">
+      <rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="17.2" cy="6.8" r="1" fill="currentColor" />
+    </svg>
+  )
+}
+
+function IconeMao() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M8 13.5 6.2 11a1.4 1.4 0 0 0-2.2 1.7l3.2 4.6A4 4 0 0 0 10.6 19H16a3 3 0 0 0 3-3v-5.2a1.3 1.3 0 0 0-2.4-.7" />
+      <path d="M8 13V7.2a1.2 1.2 0 0 1 2.4 0V12" />
+      <path d="M10.4 12V6.2a1.2 1.2 0 0 1 2.4 0V12" />
+      <path d="M12.8 12V7.4a1.2 1.2 0 1 1 2.4 0V12" />
+    </svg>
+  )
+}
+
+function IconeFone() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M8 4.5h2.2l1 3.2-1.8 1.1a12 12 0 0 0 5.8 5.8l1.1-1.8 3.2 1V16a2 2 0 0 1-2.2 2A14.5 14.5 0 0 1 6 6.7 2 2 0 0 1 8 4.5Z" />
+    </svg>
+  )
+}
+
+function IconeGrafico() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 19h16" />
+      <path d="M7 16v-4" />
+      <path d="M12 16V8" />
+      <path d="M17 16V5" />
+    </svg>
+  )
+}
+
+function IconeTecnico() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="9" r="3.1" />
+      <path d="M6.5 19.2a5.5 5.5 0 0 1 11 0" />
+      <path d="M8 7.2 9.2 5h5.6L16 7.2" />
+    </svg>
+  )
+}
+
+function IconeEscudo() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3.5 19 6.2v5.4c0 4-2.8 6.8-7 8.4-4.2-1.6-7-4.4-7-8.4V6.2L12 3.5Z" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
   )
 }
 
