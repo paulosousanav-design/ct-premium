@@ -24,10 +24,6 @@ type FormState = {
   marcaInformada: string
   modelo: string
   numeroSerie: string
-  garantia: 'SIM' | 'NAO'
-  dataCompra: string
-  numeroNf: string
-  localCompra: string
   defeito: string
   observacao: string
 }
@@ -52,10 +48,6 @@ const formInicial: FormState = {
   marcaInformada: '',
   modelo: '',
   numeroSerie: '',
-  garantia: 'NAO',
-  dataCompra: '',
-  numeroNf: '',
-  localCompra: '',
   defeito: '',
   observacao: '',
 }
@@ -182,17 +174,6 @@ export default function AbrirChamadoPage() {
         ...prev,
         marcaId: value,
         marcaInformada: value === 'outra' ? prev.marcaInformada : '',
-      }))
-      return
-    }
-
-    if (name === 'garantia' && value === 'NAO') {
-      setForm((prev) => ({
-        ...prev,
-        garantia: 'NAO',
-        dataCompra: '',
-        numeroNf: '',
-        localCompra: '',
       }))
       return
     }
@@ -372,43 +353,6 @@ export default function AbrirChamadoPage() {
           </section>
 
           <aside className="space-y-3 sm:space-y-4">
-            <section className="chamado-card rounded-xl p-4 sm:p-5">
-              <h2 className="text-base font-black text-slate-950 sm:text-lg">Garantia/Seguradora</h2>
-              <div className="garantia-toggle mt-3 grid grid-cols-2 gap-2">
-                {(['NAO', 'SIM'] as const).map((valor) => (
-                  <label
-                    key={valor}
-                    className="garantia-option flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-center text-sm font-black text-slate-600"
-                  >
-                    <input
-                      type="radio"
-                      name="garantia"
-                      value={valor}
-                      defaultChecked={valor === 'NAO'}
-                      onChange={() => {
-                      setForm((prev) => ({
-                        ...prev,
-                        garantia: valor,
-                        dataCompra: valor === 'SIM' ? prev.dataCompra : '',
-                        numeroNf: valor === 'SIM' ? prev.numeroNf : '',
-                        localCompra: valor === 'SIM' ? prev.localCompra : '',
-                      }))
-                    }}
-                      className="h-4 w-4 accent-orange-500"
-                    />
-                    <span>{valor === 'SIM' ? 'Sim' : 'Não'}</span>
-                  </label>
-                ))}
-              </div>
-
-              <div className="garantia-campos is-hidden mt-4 space-y-3 rounded-xl border border-blue-200 bg-blue-50 p-3" data-garantia-campos>
-                  <p className="text-xs font-black uppercase tracking-wide text-blue-800">Dados da compra</p>
-                  <Field label="Data da compra" name="dataCompra" value={form.dataCompra} onChange={handleChange} type="date" />
-                  <Field label="Número da NF" name="numeroNf" value={form.numeroNf} onChange={handleChange} />
-                  <Field label="Revenda/Loja de origem" name="localCompra" value={form.localCompra} onChange={handleChange} />
-              </div>
-            </section>
-
             <section className="chamado-card rounded-xl p-4 sm:p-5">
               <h2 className="text-base font-black text-slate-950 sm:text-lg">Anexos</h2>
               <p className="mt-1 text-xs text-slate-500">Envie fotos do produto, defeito ou nota fiscal. Máximo 6 arquivos.</p>
