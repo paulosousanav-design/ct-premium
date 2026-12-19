@@ -779,6 +779,7 @@ export default function PainelTecnicoPage() {
 
           <aside className="space-y-3 xl:space-y-4">
             {abaAtiva !== 'pagamentos' && <ResumoTecnicoPanel resumo={resumo} />}
+            {abaAtiva !== 'pagamentos' && <RelatorioOsFinalizadas ordens={ordensFinalizadas} />}
             {abaAtiva === 'pagamentos' && (
               <DocumentoPagamentoPanel
                 tecnicoId={tecnicoId}
@@ -1253,6 +1254,43 @@ function ResumoTecnicoPanel({ resumo }: { resumo: ResumoTecnico }) {
         </div>
       </section>
     </>
+  )
+}
+
+function RelatorioOsFinalizadas({ ordens }: { ordens: OSItem[] }) {
+  const [aberto, setAberto] = useState(false)
+  const limite = 8
+  const visiveis = aberto ? ordens : ordens.slice(0, limite)
+  const total = ordens.reduce((acc, os) => acc + valorTotalTecnico(os), 0)
+
+  return (
+    <section className="rounded-xl bg-white p-3 shadow-sm sm:p-4">
+      <div className="mb-3 flex items-start justify-between gap-3">
+        <div>
+          <h3 className="text-sm font-bold text-slate-950">OS finalizadas</h3>
+          <p className="text-xs text-slate-500">Número e valor de cada ordem, da mais recente para a mais antiga.</p>
+        </div>
+        <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-black text-slate-700">{ordens.length}</span>
+      </div>
+      <p className="text-lg font-black text-slate-950">{formatCurrency(total)}</p>
+      {ordens.length === 0 ? (
+        <p className="mt-3 text-xs font-semibold text-slate-500">Nenhuma OS finalizada.</p>
+      ) : (
+        <ul className={`mt-2 divide-y divide-slate-100 ${aberto ? 'max-h-80 overflow-y-auto pr-1' : ''}`}>
+          {visiveis.map((os) => (
+            <li key={os.id} className="flex items-center justify-between gap-3 py-2">
+              <span className="truncate text-xs font-bold text-slate-700">{os.numero_os ?? `OS #${os.id}`}</span>
+              <span className="shrink-0 text-xs font-black text-slate-950">{formatCurrency(valorTotalTecnico(os))}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {ordens.length > limite && (
+        <button type="button" onClick={() => setAberto((atual) => !atual)} className="mt-2 text-xs font-black text-[#ff6b00]">
+          {aberto ? 'Mostrar as recentes' : `Ver todas (${ordens.length})`}
+        </button>
+      )}
+    </section>
   )
 }
 
