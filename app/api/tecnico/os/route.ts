@@ -42,6 +42,7 @@ export async function GET(request: NextRequest) {
     const colunaPagamentoTecnicoExiste = await colunaExiste(supabase, 'ordens_servico', 'tecnico_status_pagamento')
     const colunaAgendamentoTecnicoExiste = await colunaExiste(supabase, 'ordens_servico', 'tecnico_agendado_para')
     const colunaAssinaturaClienteExiste = await colunaExiste(supabase, 'ordens_servico', 'assinatura_cliente_url')
+    const colunaOrigemOsExiste = await colunaExiste(supabase, 'ordens_servico', 'origem_os')
     const selectOrcamentoTecnico = colunasOrcamentoTecnicoExistem
       ? `
         tecnico_valor_mao_obra,
@@ -54,6 +55,7 @@ export async function GET(request: NextRequest) {
       : ''
     const selectAgendamentoTecnico = colunaAgendamentoTecnicoExiste ? 'tecnico_agendado_para,' : ''
     const selectAssinaturaCliente = colunaAssinaturaClienteExiste ? 'assinatura_cliente_url, assinatura_cliente_em,' : ''
+    const selectOrigemOs = colunaOrigemOsExiste ? 'origem_os,' : ''
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const supabaseLoose = supabase as any
@@ -67,6 +69,7 @@ export async function GET(request: NextRequest) {
         status,
         prioridade,
         garantia,
+        ${selectOrigemOs}
         referencia_garantidor,
         ${selectAssinaturaCliente}
         data_compra,

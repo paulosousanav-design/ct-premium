@@ -85,11 +85,14 @@ export default function TecnicoLoginPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#c7d3cf] px-4 py-8">
+    <main className="tecnico-page px-4 py-8">
       <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-md items-center">
-        <section className="w-full rounded-2xl bg-white p-6 shadow-sm">
+        <section className="w-full overflow-hidden rounded-2xl bg-white shadow-sm">
+          <div className="tecnico-header flex justify-center rounded-none border-0 px-5 py-4 shadow-none">
+            <Image src="/logo-header.png" alt="Chame o Técnico" width={644} height={174} className="h-auto w-[220px]" />
+          </div>
+          <div className="p-6">
           <div className="mb-6 text-center">
-            <Image src="/logo-chame-o-tecnico.png" alt="Chame o Tecnico" width={650} height={206} className="mx-auto mb-4 h-auto w-[230px]" />
             <h1 className="text-2xl font-bold text-slate-950">Portal do técnico</h1>
             <p className="text-sm text-slate-500">Acesso seguro pelo WhatsApp cadastrado.</p>
           </div>
@@ -98,7 +101,7 @@ export default function TecnicoLoginPage() {
             <button
               type="button"
               onClick={() => trocarModo('CODIGO')}
-              className={`rounded-lg px-3 py-2.5 transition ${modo === 'CODIGO' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-500'}`}
+              className={`rounded-lg px-3 py-2.5 transition ${modo === 'CODIGO' ? 'bg-white text-[#07356f] shadow-sm' : 'text-slate-500'}`}
             >
               Código no WhatsApp
             </button>
@@ -127,7 +130,7 @@ export default function TecnicoLoginPage() {
                 }}
                 inputMode="tel"
                 autoComplete="tel"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-orange-500"
+                className="mt-1 w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-[#ff6b00]"
                 placeholder="(67) 99999-9999"
               />
             </label>
@@ -141,7 +144,7 @@ export default function TecnicoLoginPage() {
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   autoFocus
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-4 py-3 text-center text-xl font-bold tracking-[0.35em] outline-none focus:border-emerald-500"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-4 py-3 text-center text-xl font-bold tracking-[0.35em] outline-none focus:border-[#ff6b00]"
                   placeholder="000000"
                 />
               </label>
@@ -155,7 +158,7 @@ export default function TecnicoLoginPage() {
                   onChange={(event) => setPin(event.target.value.replace(/\D/g, '').slice(0, 6))}
                   inputMode="numeric"
                   autoComplete="current-password"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-4 py-3 text-lg font-bold tracking-[0.2em] outline-none focus:border-orange-500"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-4 py-3 text-lg font-bold tracking-[0.2em] outline-none focus:border-[#ff6b00]"
                   placeholder="000000"
                 />
               </label>
@@ -164,7 +167,7 @@ export default function TecnicoLoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className={`w-full rounded-xl px-5 py-4 text-base font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-60 ${modo === 'CODIGO' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-orange-500 hover:bg-orange-600'}`}
+              className="w-full rounded-xl bg-[#ff6b00] px-5 py-4 text-base font-bold text-white transition hover:bg-[#e85f00] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading
                 ? (modo === 'CODIGO' && !codigoEnviado ? 'Enviando código...' : 'Entrando...')
@@ -190,6 +193,7 @@ export default function TecnicoLoginPage() {
               O código expira em 5 minutos e pode ser usado uma única vez.
             </p>
           )}
+          </div>
         </section>
       </div>
     </main>

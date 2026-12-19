@@ -104,6 +104,24 @@ body {
           object-fit: contain;
         }
 
+        .tecnico-page {
+          min-height: 100vh;
+          background-color: #eef3f9;
+          background-image:
+            linear-gradient(rgba(7, 57, 124, 0.045) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(7, 57, 124, 0.045) 1px, transparent 1px);
+          background-size: 28px 28px;
+          color: #05122d;
+        }
+
+        .tecnico-header {
+          border: 1px solid rgba(150, 210, 255, 0.28);
+          border-radius: 18px;
+          background: linear-gradient(105deg, #041228 0%, #07356f 52%, #0a63b8 100%);
+          box-shadow: 0 16px 36px rgba(4, 18, 48, 0.22);
+          color: #fff;
+        }
+
         .home-nav {
           display: flex;
           align-items: center;

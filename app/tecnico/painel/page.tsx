@@ -16,6 +16,7 @@ type OSItem = {
   status: string | null
   prioridade: string | null
   garantia?: boolean | string | null
+  origem_os?: string | null
   referencia_garantidor?: string | null
   data_compra?: string | null
   numero_nf?: string | null
@@ -471,31 +472,33 @@ export default function PainelTecnicoPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#eef3f6] px-3 py-3 pb-24 sm:px-4 sm:py-5 sm:pb-5">
+    <main className="tecnico-page px-3 py-3 pb-24 sm:px-4 sm:py-5 sm:pb-5">
       <div className="mx-auto max-w-7xl space-y-4">
-        <header className="overflow-hidden rounded-xl bg-slate-950 shadow-sm">
+        <header className="tecnico-header overflow-hidden">
           <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="rounded-lg bg-white px-2 py-1.5">
-                <Image src="/logo-ct.png" alt="Chame o Técnico" width={118} height={50} className="h-auto w-[92px] sm:w-[105px]" />
-              </div>
+              <Image src="/logo-header.png" alt="Chame o Técnico" width={644} height={174} className="h-auto w-[148px] sm:w-[176px]" />
               <div className="min-w-0 text-white">
                 <p className="truncate text-sm font-black sm:text-base">Portal do Técnico</p>
-                <p className="truncate text-[10px] font-semibold text-slate-400 sm:text-xs">Central de atendimentos</p>
+                <p className="truncate text-[10px] font-semibold text-sky-100 sm:text-xs">Central de atendimentos</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => { void carregarOrdens() }} className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-bold text-white transition hover:bg-slate-800">Atualizar</button>
-              {!tecnicoId && <button type="button" onClick={sair} className="rounded-lg border border-slate-700 px-3 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800">Sair</button>}
+              <button type="button" onClick={() => { void carregarOrdens() }} className="rounded-lg border border-white/30 px-3 py-2 text-xs font-bold text-white transition hover:bg-white/10">Atualizar</button>
+              {!tecnicoId && <button type="button" onClick={sair} className="rounded-lg border border-white/30 px-3 py-2 text-xs font-bold text-white transition hover:bg-white/10">Sair</button>}
             </div>
           </div>
-          <nav className="flex gap-1 overflow-x-auto border-t border-slate-800 px-3 py-2 sm:px-5">
+          <nav className="flex gap-1 overflow-x-auto border-t border-white/15 px-3 py-2 sm:px-5">
             <PortalNavButton label="Atendimentos" active={!mostrarCracha && abaAtiva === 'tratamento' && filtroOperacional !== 'AGENDADAS'} onClick={() => { setMostrarCracha(false); abrirFiltro('TODOS') }} />
             <PortalNavButton label="Agenda" active={!mostrarCracha && filtroOperacional === 'AGENDADAS'} onClick={() => { setMostrarCracha(false); abrirFiltro('AGENDADAS') }} />
             <PortalNavButton label="Serviços executados" active={!mostrarCracha && abaAtiva === 'executados'} onClick={() => { setMostrarCracha(false); abrirExecutados() }} />
             <PortalNavButton label="Pagamentos" active={!mostrarCracha && abaAtiva === 'pagamentos'} onClick={() => abrirPagamentos()} />
-            {!tecnicoId && <Link href="/tecnico/academia" className={`relative inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold transition hover:bg-slate-800 hover:text-white ${alertaAcademia.novos ? 'bg-orange-500 text-white shadow-sm animate-pulse' : 'text-slate-300'}`}>Academia{alertaAcademia.novos > 0 && <span className="min-w-5 rounded-full bg-red-600 px-1.5 py-0.5 text-center text-[10px] font-black text-white ring-2 ring-slate-950">{alertaAcademia.novos}</span>}</Link>}
-            {!tecnicoId && <button type="button" onClick={() => setMostrarCracha((atual) => !atual)} className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold transition ${mostrarCracha ? 'bg-orange-500 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}`}>Crachá digital</button>}
+            <Link href={tecnicoId ? `/tecnico/bancada?tecnico=${encodeURIComponent(tecnicoId)}` : '/tecnico/bancada'} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#ff6b00] px-3 py-2 text-xs font-bold text-white shadow-sm">
+              Bancada
+              <span className="rounded-full bg-white px-1.5 py-0.5 text-[9px] font-black uppercase text-[#ff6b00]">Novo</span>
+            </Link>
+            {!tecnicoId && <Link href="/tecnico/academia" className={`relative inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold transition hover:bg-slate-800 hover:text-white ${alertaAcademia.novos ? 'bg-[#ff6b00] text-white shadow-sm animate-pulse' : 'text-slate-300'}`}>Academia{alertaAcademia.novos > 0 && <span className="min-w-5 rounded-full bg-red-600 px-1.5 py-0.5 text-center text-[10px] font-black text-white ring-2 ring-slate-950">{alertaAcademia.novos}</span>}</Link>}
+            {!tecnicoId && <button type="button" onClick={() => setMostrarCracha((atual) => !atual)} className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold transition ${mostrarCracha ? 'bg-[#ff6b00] text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}`}>Crachá digital</button>}
           </nav>
         </header>
         {visaoAdmin && (
@@ -528,7 +531,7 @@ export default function PainelTecnicoPage() {
             aria-live="polite"
             className={`relative flex items-center justify-between gap-3 overflow-hidden rounded-xl border p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${alertaAcademia.obrigatorios ? 'border-red-300 bg-red-50' : 'border-orange-300 bg-orange-50'}`}
           >
-            <span className={`absolute left-0 top-0 h-full w-1.5 ${alertaAcademia.obrigatorios ? 'bg-red-600' : 'bg-orange-500'}`} />
+            <span className={`absolute left-0 top-0 h-full w-1.5 ${alertaAcademia.obrigatorios ? 'bg-red-600' : 'bg-[#ff6b00]'}`} />
             <span className="flex min-w-0 items-center gap-3 pl-2">
               <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-lg shadow-sm">
                 <span className={`absolute inset-0 rounded-full ${alertaAcademia.obrigatorios ? 'bg-red-400' : 'bg-orange-400'} opacity-30 animate-ping`} />
@@ -554,7 +557,7 @@ export default function PainelTecnicoPage() {
             <div className="flex min-w-0 items-center gap-3">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-950 text-sm font-black text-white">{iniciaisNome(tecnicoNome)}</div>
               <div className="min-w-0">
-                <p className="text-xs font-bold uppercase tracking-wide text-orange-600">Olá, técnico</p>
+                <p className="text-xs font-bold uppercase tracking-wide text-[#ff6b00]">Olá, técnico</p>
                 <h1 className="truncate text-lg font-black text-slate-950 sm:text-xl">{tecnicoNome || 'Bem-vindo ao seu portal'}</h1>
                 <p className="text-xs text-slate-500">Veja primeiro o que precisa da sua atenção.</p>
               </div>
@@ -564,6 +567,23 @@ export default function PainelTecnicoPage() {
             </div>
           </div>
         </section>
+
+        <Link
+          href={tecnicoId ? `/tecnico/bancada?tecnico=${encodeURIComponent(tecnicoId)}` : '/tecnico/bancada'}
+          className="relative flex items-center justify-between gap-3 overflow-hidden rounded-xl border border-[#0a63b8]/25 p-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+          style={{ background: 'linear-gradient(105deg, #07356f 0%, #0a63b8 100%)' }}
+        >
+          <span className="min-w-0">
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-black sm:text-base">Bancada de diagnóstico</span>
+              <span className="rounded-full bg-[#ff6b00] px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-white">Novo</span>
+            </span>
+            <span className="mt-1 block text-xs font-semibold leading-5 text-sky-100">
+              Códigos LG e TCL de ar-condicionado, geladeira e lava e seca. A leitura fica na OS.
+            </span>
+          </span>
+          <span className="shrink-0 rounded-lg bg-[#ff6b00] px-3 py-2 text-xs font-black text-white">Abrir</span>
+        </Link>
 
         <section>
           <div className="mb-2">
@@ -603,7 +623,7 @@ export default function PainelTecnicoPage() {
                   type="button"
                   onClick={() => { setAbaAtiva('tratamento'); setFiltroOperacional('TODOS') }}
                   className={`flex-1 rounded-md px-2 py-1.5 text-[11px] font-black transition sm:flex-none sm:px-3 sm:text-xs ${
-                    abaAtiva === 'tratamento' ? 'bg-white text-orange-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                    abaAtiva === 'tratamento' ? 'bg-white text-[#ff6b00] shadow-sm' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   Em tratamento ({ordensAbertas.length})
@@ -653,15 +673,19 @@ export default function PainelTecnicoPage() {
                       key={os.id}
                       className={`relative overflow-hidden rounded-xl border bg-white p-2.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-3 ${agendado ? 'border-slate-200' : 'border-amber-200'}`}
                     >
-                      <div className="absolute inset-y-0 left-0 w-1 sm:w-1.5" style={{ backgroundColor: alerta.accentColor }} />
+                      <div className={`absolute inset-y-0 left-0 w-1 sm:w-1.5 ${faixaOrigemTecnico(os)}`} />
                       <div className="mb-1.5 flex items-start justify-between gap-2 sm:mb-2">
                         <div className="min-w-0 pl-2">
-                          <p className="text-[10px] font-black leading-tight text-orange-600 sm:text-xs">{os.numero_os ?? `OS #${os.id}`}</p>
+                          <p className="text-[10px] font-black leading-tight text-[#ff6b00] sm:text-xs">{os.numero_os ?? `OS #${os.id}`}</p>
                           <h3 className="truncate text-sm font-black leading-tight text-slate-950 sm:text-base">{os.clientes?.nome ?? 'Cliente'}</h3>
-                          <p className="text-[10px] leading-tight text-slate-500 sm:text-[11px]">{new Date(os.created_at).toLocaleString('pt-BR')}</p>
+                          <p className="text-[10px] font-bold leading-tight text-slate-500 sm:text-[11px]">{rotuloOrigemTecnico(os)} · {new Date(os.created_at).toLocaleString('pt-BR')}</p>
                         </div>
                         <StatusBadge status={os.status ?? 'NOVA'} orcamentoStatus={os.orcamento_status} compact />
                       </div>
+
+                      {textoGarantiaTecnico(os) && (
+                        <p className="mb-1.5 truncate pl-2 text-[11px] font-bold text-amber-700 sm:mb-2">{textoGarantiaTecnico(os)}</p>
+                      )}
 
                       <div className={`mb-1.5 rounded-md border px-2 py-1 text-[11px] font-bold leading-tight sm:mb-2 sm:rounded-lg sm:py-1.5 sm:text-xs ${agendado ? 'border-emerald-100 bg-emerald-50 text-emerald-700' : 'border-amber-100 bg-amber-50 text-amber-700'}`}>
                         {agendado ? `Agendado para ${formatAgendaLabel(agendaDataHora)}` : 'Agendamento pendente: escolha o dia e toque o horário.'}
@@ -678,7 +702,9 @@ export default function PainelTecnicoPage() {
                       )}
 
                       <div className="space-y-1 text-xs sm:space-y-1.5">
-                        <Info label="Equipamento" value={formatarEquipamento(os)} compact />
+                        <p className="truncate rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-950 sm:text-xs">
+                          {formatarEquipamento(os)}
+                        </p>
                         <Info label="Endereço" value={formatarEndereco(os)} compact href={linkMapa(formatarEndereco(os))} />
                         {linkWhatsApp(os.clientes?.whatsapp) && (
                           <Info label="WhatsApp" value={os.clientes?.whatsapp ?? 'Conversar'} compact href={linkWhatsApp(os.clientes?.whatsapp)} />
@@ -714,7 +740,7 @@ export default function PainelTecnicoPage() {
             ) : abaAtiva === 'tratamento' ? (
               <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center">
                 <p className="text-sm font-bold text-slate-700">Nada pendente nesta opção.</p>
-                <button type="button" onClick={() => abrirFiltro('TODOS')} className="mt-2 text-xs font-black text-orange-600">Ver todos os atendimentos</button>
+                <button type="button" onClick={() => abrirFiltro('TODOS')} className="mt-2 text-xs font-black text-[#ff6b00]">Ver todos os atendimentos</button>
               </div>
             ) : abaAtiva === 'executados' ? (
               ordensExecutadasExibidas.length ? (
@@ -1035,7 +1061,7 @@ function PortalNavButton({ label, active, onClick }: { label: string; active: bo
     <button
       type="button"
       onClick={onClick}
-      className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold transition ${active ? 'bg-orange-500 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}`}
+      className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold transition ${active ? 'bg-[#ff6b00] text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}`}
     >
       {label}
     </button>
@@ -1135,7 +1161,7 @@ function CrachaDigital() {
   if (!cracha) return null
   const aprovado = cracha.cracha_status === 'APROVADO'
   const nome = cracha.responsavel || cracha.nome_fantasia || 'Técnico'
-  return <section className="rounded-xl bg-white p-4 shadow-sm"><div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-base font-black text-slate-950">Meu crachá digital</h2><p className="text-xs font-semibold text-slate-500">Foto profissional sujeita à aprovação administrativa.</p></div><label className="cursor-pointer rounded-lg bg-slate-900 px-3 py-2 text-center text-xs font-bold text-white">{enviando ? 'Enviando...' : cracha.foto_cracha_url ? 'Trocar foto' : 'Enviar foto'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={enviando} onChange={enviarFoto} className="hidden" /></label></div>{mensagem && <p className="mb-3 rounded-lg bg-slate-50 p-2 text-xs font-semibold text-slate-700">{mensagem}</p>}<div className="mx-auto grid max-w-[620px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-md sm:grid-cols-[180px_1fr]"><div className="flex min-h-[210px] items-center justify-center bg-slate-950 p-4">{cracha.foto_cracha_url ? <img src={cracha.foto_cracha_url} alt={`Foto de ${nome}`} className="h-40 w-32 rounded-lg border-4 border-white object-cover" /> : <div className="flex h-40 w-32 items-center justify-center rounded-lg border-2 border-dashed border-slate-500 text-center text-xs font-bold text-slate-300">Foto pendente</div>}</div><div className="relative p-4"><Image src="/logo-ct.png" alt="Chame o Técnico" width={100} height={44} className="h-auto w-[90px]" /><span className={`absolute right-4 top-4 rounded-full px-2 py-1 text-[9px] font-black ${aprovado ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>{aprovado ? 'ATIVO' : cracha.cracha_status === 'REPROVADO' ? 'REPROVADO' : 'AGUARDANDO APROVAÇÃO'}</span><p className="mt-4 text-xl font-black text-slate-950">{nome}</p><p className="text-xs font-bold uppercase tracking-wide text-orange-600">{cracha.tipo_vinculo === 'PROPRIO' ? 'Técnico próprio' : 'Técnico credenciado'}</p><p className="mt-2 text-xs text-slate-600">{(cracha.especialidades ?? []).join(' • ') || 'Assistência técnica'}</p><p className="mt-1 text-[11px] font-semibold text-slate-500">{[cracha.cidade, cracha.estado].filter(Boolean).join(' / ')}</p><div className="mt-3 flex items-end justify-between gap-3"><div className="text-[9px] font-bold text-slate-500"><p>ID #{String(cracha.id).padStart(5, '0')}</p><p>Validade: {cracha.cracha_validade ? new Date(`${cracha.cracha_validade}T12:00:00`).toLocaleDateString('pt-BR') : 'A definir'}</p></div>{qr && aprovado && <img src={qr} alt="QR Code de validação" className="h-20 w-20" />}</div></div></div></section>
+  return <section className="rounded-xl bg-white p-4 shadow-sm"><div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-base font-black text-slate-950">Meu crachá digital</h2><p className="text-xs font-semibold text-slate-500">Foto profissional sujeita à aprovação administrativa.</p></div><label className="cursor-pointer rounded-lg bg-slate-900 px-3 py-2 text-center text-xs font-bold text-white">{enviando ? 'Enviando...' : cracha.foto_cracha_url ? 'Trocar foto' : 'Enviar foto'}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={enviando} onChange={enviarFoto} className="hidden" /></label></div>{mensagem && <p className="mb-3 rounded-lg bg-slate-50 p-2 text-xs font-semibold text-slate-700">{mensagem}</p>}<div className="mx-auto grid max-w-[620px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-md sm:grid-cols-[180px_1fr]"><div className="flex min-h-[210px] items-center justify-center bg-slate-950 p-4">{cracha.foto_cracha_url ? <img src={cracha.foto_cracha_url} alt={`Foto de ${nome}`} className="h-40 w-32 rounded-lg border-4 border-white object-cover" /> : <div className="flex h-40 w-32 items-center justify-center rounded-lg border-2 border-dashed border-slate-500 text-center text-xs font-bold text-slate-300">Foto pendente</div>}</div><div className="relative p-4"><Image src="/logo-ct.png" alt="Chame o Técnico" width={100} height={44} className="h-auto w-[90px]" /><span className={`absolute right-4 top-4 rounded-full px-2 py-1 text-[9px] font-black ${aprovado ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>{aprovado ? 'ATIVO' : cracha.cracha_status === 'REPROVADO' ? 'REPROVADO' : 'AGUARDANDO APROVAÇÃO'}</span><p className="mt-4 text-xl font-black text-slate-950">{nome}</p><p className="text-xs font-bold uppercase tracking-wide text-[#ff6b00]">{cracha.tipo_vinculo === 'PROPRIO' ? 'Técnico próprio' : 'Técnico credenciado'}</p><p className="mt-2 text-xs text-slate-600">{(cracha.especialidades ?? []).join(' • ') || 'Assistência técnica'}</p><p className="mt-1 text-[11px] font-semibold text-slate-500">{[cracha.cidade, cracha.estado].filter(Boolean).join(' / ')}</p><div className="mt-3 flex items-end justify-between gap-3"><div className="text-[9px] font-bold text-slate-500"><p>ID #{String(cracha.id).padStart(5, '0')}</p><p>Validade: {cracha.cracha_validade ? new Date(`${cracha.cracha_validade}T12:00:00`).toLocaleDateString('pt-BR') : 'A definir'}</p></div>{qr && aprovado && <img src={qr} alt="QR Code de validação" className="h-20 w-20" />}</div></div></div></section>
 }
 
 function Info({ label, value, compact = false, href = '' }: { label: string; value: string; compact?: boolean; href?: string }) {
@@ -1359,7 +1385,7 @@ function DocumentoPagamentoPanel({
             type="number"
             min="0"
             step="0.01"
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-orange-500"
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#ff6b00]"
             placeholder="0,00"
           />
         </label>
@@ -1377,7 +1403,7 @@ function DocumentoPagamentoPanel({
           value={observacao}
           onChange={(event) => setObservacao(event.target.value)}
           rows={1}
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-orange-500"
+          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-[#ff6b00]"
           placeholder="Observacao opcional..."
         />
 
@@ -1616,6 +1642,41 @@ function emGarantia(value: OSItem['garantia']) {
   return ['SIM', 'TRUE', '1', 'GARANTIA'].includes(String(value ?? '').trim().toUpperCase())
 }
 
+function origemTecnico(os: OSItem) {
+  const origem = String(os.origem_os ?? '').trim().toUpperCase()
+  if (emGarantia(os.garantia) || origem === 'GARANTIA_SEGURADORA' || origem === 'GARANTIA_ASC' || os.garantidores?.nome) {
+    return 'GARANTIA'
+  }
+  if (origem === 'AVULSO_ADMIN') return 'AVULSO'
+  if (origem === 'PORTAL_CLIENTE') return 'CLIENTE'
+  return 'INTERNA'
+}
+
+function faixaOrigemTecnico(os: OSItem) {
+  const origem = origemTecnico(os)
+  if (origem === 'GARANTIA') return 'bg-amber-400'
+  if (origem === 'AVULSO') return 'bg-violet-500'
+  if (origem === 'CLIENTE') return 'bg-blue-500'
+  return 'bg-slate-400'
+}
+
+function rotuloOrigemTecnico(os: OSItem) {
+  const origem = origemTecnico(os)
+  if (origem === 'GARANTIA') return String(os.origem_os ?? '').toUpperCase() === 'GARANTIA_ASC' ? 'Garantia ASC' : 'Garantia'
+  if (origem === 'AVULSO') return 'Avulso'
+  if (origem === 'CLIENTE') return 'Portal do cliente'
+  return 'Abertura interna'
+}
+
+function textoGarantiaTecnico(os: OSItem) {
+  if (origemTecnico(os) !== 'GARANTIA') return ''
+  const partes = [
+    os.garantidores?.nome ? `Garantidor: ${os.garantidores.nome}` : '',
+    os.referencia_garantidor?.trim() ? `Ref. ${os.referencia_garantidor.trim()}` : '',
+  ].filter(Boolean)
+  return partes.join(' · ') || 'Garantia'
+}
+
 function getPagamentoInfo(os: OSItem, documento?: DocumentoTecnico) {
   if (tecnicoPago(os)) {
     return {
@@ -1781,7 +1842,7 @@ function AgendarVisita({ onConfirm }: { onConfirm: (valor: string) => void }) {
 
   if (!aberto) {
     return (
-      <button type="button" onClick={() => setAberto(true)} className="rounded-lg bg-orange-500 px-3 py-2 text-center text-xs font-black text-white">
+      <button type="button" onClick={() => setAberto(true)} className="rounded-lg bg-[#ff6b00] px-3 py-2 text-center text-xs font-black text-white">
         Escolher dia e horário
       </button>
     )
@@ -1817,7 +1878,7 @@ function AgendarVisita({ onConfirm }: { onConfirm: (valor: string) => void }) {
               type="button"
               disabled={passado}
               onClick={() => setDiaSelecionado(dia)}
-              className={`h-8 rounded-md text-xs font-black ${selecionado ? 'bg-orange-500 text-white' : ehHoje ? 'bg-white text-orange-600 ring-1 ring-orange-400' : 'text-slate-800'} disabled:text-slate-300`}
+              className={`h-8 rounded-md text-xs font-black ${selecionado ? 'bg-[#ff6b00] text-white' : ehHoje ? 'bg-white text-[#ff6b00] ring-1 ring-orange-400' : 'text-slate-800'} disabled:text-slate-300`}
             >
               {dia.getDate()}
             </button>
@@ -1832,7 +1893,7 @@ function AgendarVisita({ onConfirm }: { onConfirm: (valor: string) => void }) {
       </div>
       <div className="mt-1.5 flex gap-1">
         <input type="time" value={horaLivre} onChange={(event) => setHoraLivre(event.target.value)} aria-label="Outro horário" className="h-9 min-w-0 flex-1 rounded-md border border-amber-200 bg-white px-2 text-xs font-bold text-slate-800" />
-        <button type="button" disabled={!horaLivre} onClick={() => confirmar(horaLivre)} className="rounded-md bg-orange-500 px-3 text-[11px] font-black text-white disabled:opacity-40">Marcar</button>
+        <button type="button" disabled={!horaLivre} onClick={() => confirmar(horaLivre)} className="rounded-md bg-[#ff6b00] px-3 text-[11px] font-black text-white disabled:opacity-40">Marcar</button>
       </div>
     </div>
   )

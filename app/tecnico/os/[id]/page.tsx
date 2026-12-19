@@ -6,6 +6,8 @@ import { useParams } from 'next/navigation'
 import { linkMapa, linkWhatsApp } from '@/lib/tecnico-contato'
 import { adminFetch } from '@/lib/admin-fetch'
 import { type ChangeEvent, useCallback, useEffect, useState } from 'react'
+import { BancadaDiagnostico } from '@/components/bancada-diagnostico'
+import { aplicarLeituraNoDiagnostico } from '@/lib/bancada-diagnostico'
 import { AssinaturaCliente } from './assinatura-cliente'
 
 type OSDetalhe = {
@@ -213,18 +215,18 @@ export default function AtendimentoTecnicoPage() {
   const podeEnviarRevisao = totalFotos >= 4
 
   return (
-    <main className="min-h-screen bg-[#c7d3cf] px-4 py-5">
+    <main className="tecnico-page px-4 py-5">
       <div className="mx-auto max-w-5xl space-y-4">
-        <header className="rounded-xl bg-white p-5 shadow-sm">
+        <header className="tecnico-header p-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4">
-              <Image src="/logo-ct.png" alt="Chame o Técnico" width={150} height={65} className="h-auto w-[130px]" />
+              <Image src="/logo-header.png" alt="Chame o Técnico" width={644} height={174} className="h-auto w-[168px]" />
               <div>
-                <h1 className="text-2xl font-bold text-slate-950">Atendimento da OS</h1>
-                <p className="text-sm text-slate-600">{os?.numero_os ?? 'Carregando...'}</p>
+                <h1 className="text-2xl font-bold text-white">Atendimento da OS</h1>
+                <p className="text-sm text-sky-100">{os?.numero_os ?? 'Carregando...'}</p>
               </div>
             </div>
-            <Link href={tecnicoId ? `/tecnico/painel?tecnico=${encodeURIComponent(tecnicoId)}` : '/tecnico/painel'} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white">
+            <Link href={tecnicoId ? `/tecnico/painel?tecnico=${encodeURIComponent(tecnicoId)}` : '/tecnico/painel'} className="rounded-lg border border-white/30 px-4 py-2 text-sm font-semibold text-white">
               Voltar ao painel
             </Link>
           </div>
@@ -247,6 +249,18 @@ export default function AtendimentoTecnicoPage() {
               </div>
             </section>
 
+            <BancadaDiagnostico
+              categoria={os.categorias?.nome}
+              marca={os.marcas?.nome}
+              onRegistrar={(leitura) => {
+                setForm((prev) => ({
+                  ...prev,
+                  diagnosticoTecnico: aplicarLeituraNoDiagnostico(prev.diagnosticoTecnico, leitura),
+                }))
+                setMensagem('Leitura colocada no diagnóstico. Salve o rascunho para gravar na OS.')
+              }}
+            />
+
             <section className="rounded-xl bg-white p-5 shadow-sm">
               <h2 className="text-lg font-semibold text-slate-950">Tratativa técnica</h2>
               <p className="mt-1 text-sm text-slate-500">
@@ -255,7 +269,7 @@ export default function AtendimentoTecnicoPage() {
               <div className="mt-4 grid gap-4">
                 <label className="text-sm font-semibold text-slate-700">
                   Status da ordem
-                  <select name="status" value={form.status} onChange={handleChange} className="mt-1 w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-orange-500">
+                  <select name="status" value={form.status} onChange={handleChange} className="mt-1 w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-[#ff6b00]">
                     {!statusOptions.some((item) => item.value === form.status) && (
                       <option value={form.status}>{rotuloStatus(form.status)} (status atual)</option>
                     )}
@@ -312,7 +326,7 @@ export default function AtendimentoTecnicoPage() {
                       }`
                       const cabecalho = (
                         <div className="mb-2 flex items-center justify-between gap-2">
-                          <span className={`text-[10px] font-black uppercase ${index < 4 ? 'text-orange-600' : 'text-slate-400'}`}>
+                          <span className={`text-[10px] font-black uppercase ${index < 4 ? 'text-[#e85f00]' : 'text-slate-400'}`}>
                             {index < 4 ? 'Obrigatória' : 'Opcional'}
                           </span>
                           <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-black ${
@@ -380,7 +394,7 @@ export default function AtendimentoTecnicoPage() {
                   type="button"
                   onClick={() => salvar()}
                   disabled={salvando}
-                  className="rounded-xl bg-orange-500 px-5 py-4 text-base font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-xl bg-[#ff6b00] px-5 py-4 text-base font-bold text-white transition hover:bg-[#e85f00] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {salvando ? 'Salvando...' : 'Salvar rascunho técnico'}
                 </button>
@@ -434,7 +448,7 @@ function TextArea({ label, name, value, onChange }: { label: string; name: strin
   return (
     <label className="text-sm font-semibold text-slate-700">
       {label}
-      <textarea name={name} value={value} onChange={onChange} rows={3} className="mt-1 w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-orange-500" />
+      <textarea name={name} value={value} onChange={onChange} rows={3} className="mt-1 w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-[#ff6b00]" />
     </label>
   )
 }

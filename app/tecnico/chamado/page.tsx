@@ -114,15 +114,15 @@ export default function ChamadoTecnicoPage() {
     .join(' / ')
 
   return (
-    <main className="min-h-screen bg-[#c7d3cf] px-4 py-5">
+    <main className="tecnico-page px-4 py-5">
       <div className="mx-auto max-w-3xl space-y-4">
-        <header className="rounded-xl bg-white p-5 shadow-sm">
+        <header className="tecnico-header p-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4">
-              <Image src="/logo-ct.png" alt="Chame o Tecnico" width={150} height={65} className="h-auto w-[130px]" />
+              <Image src="/logo-header.png" alt="Chame o Técnico" width={644} height={174} className="h-auto w-[168px]" />
               <div>
-                <h1 className="text-2xl font-bold text-slate-950">Chamado técnico</h1>
-                <p className="text-sm text-slate-600">Analise a OS e informe se consegue atender.</p>
+                <h1 className="text-2xl font-bold text-white">Chamado técnico</h1>
+                <p className="text-sm text-sky-100">Analise a OS e informe se consegue atender.</p>
               </div>
             </div>
             {chamado?.status && <StatusBadge status={chamado.status} />}
@@ -147,7 +147,7 @@ export default function ChamadoTecnicoPage() {
             <section className="rounded-xl bg-white p-5 shadow-sm">
               <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                  <p className="text-sm font-semibold text-orange-600">{chamado.numero_os ?? `OS #${chamado.id}`}</p>
+                  <p className="text-sm font-semibold text-[#ff6b00]">{chamado.numero_os ?? `OS #${chamado.id}`}</p>
                   <h2 className="text-xl font-bold text-slate-950">{chamado.clientes?.nome ?? 'Cliente'}</h2>
                   <p className="text-sm text-slate-500">Técnico: {tecnicoNome}</p>
                 </div>
