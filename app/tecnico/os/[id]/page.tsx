@@ -21,8 +21,6 @@ type OSDetalhe = {
   diagnostico_tecnico: string | null
   servico_executado: string | null
   pecas_utilizadas: string | null
-  tecnico_valor_mao_obra?: number | string | null
-  tecnico_total?: number | string | null
   observacao_tecnica: string | null
   assinatura_cliente_url?: string | null
   assinatura_cliente_em?: string | null
@@ -285,12 +283,6 @@ export default function AtendimentoTecnicoPage() {
                 <TextArea label="Peças utilizadas ou necessárias" name="pecasUtilizadas" value={form.pecasUtilizadas} onChange={handleChange} />
                 <TextArea label="Observação técnica" name="observacaoTecnica" value={form.observacaoTecnica} onChange={handleChange} />
 
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-                  <p className="text-sm font-semibold text-slate-700">Valor do seu serviço</p>
-                  <p className="mt-1 text-2xl font-black text-emerald-800">{formatCurrency(valorAcordadoTecnico(os))}</p>
-                  <p className="mt-2 text-xs font-semibold text-emerald-700">Valor definido pelo administrativo. Não pode ser alterado neste portal.</p>
-                </div>
-
                 <AssinaturaCliente
                   osId={os.id}
                   tecnicoId={tecnicoId}
@@ -476,17 +468,3 @@ function formatarEndereco(os: OSDetalhe) {
   return [linha1, linha2].filter(Boolean).join(' - ') || '-'
 }
 
-function toNumber(value: number | string | null | undefined) {
-  return Number(value ?? 0)
-}
-
-function valorAcordadoTecnico(item: OSDetalhe) {
-  if (item.tecnico_total !== undefined && item.tecnico_total !== null && String(item.tecnico_total) !== '') {
-    return toNumber(item.tecnico_total)
-  }
-  return toNumber(item.tecnico_valor_mao_obra)
-}
-
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0)
-}
