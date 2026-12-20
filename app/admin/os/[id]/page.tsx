@@ -1049,10 +1049,9 @@ export default function OrdemServicoAtendimentoPage() {
       console.error('Erro ao gerar QR Code da OS:', error)
     }
 
-    const acessoP4 = window.location.hostname.toLowerCase() === 'app.p4integra.com.br'
-    const logoUrl = `${window.location.origin}${acessoP4 ? '/p4-integra-logo.png' : '/logo-chame-o-tecnico.png'}`
-    const marca = acessoP4 ? 'P4 Integra' : 'Chame o Técnico'
-    const contato = acessoP4 ? 'Sistema de gestão P4 Integra' : 'www.chameotecnico.com.br | atendimento@chameotecnico.com.br'
+    const logoUrl = `${window.location.origin}/logo-chame-o-tecnico.png`
+    const marca = 'Chame o Técnico'
+    const contato = 'www.chameotecnico.com.br | atendimento@chameotecnico.com.br'
     const valorPecasImpressao = toNumber(os.cliente_valor_pecas ?? os.valor_pecas)
     const valorMaoObraImpressao = toNumber(os.cliente_valor_mao_obra ?? os.valor_mao_obra)
     const descontoImpressao = toNumber(os.cliente_desconto ?? os.desconto)
@@ -1302,9 +1301,8 @@ export default function OrdemServicoAtendimentoPage() {
 
     try {
       const qrCodeUrl = await gerarQrCodeOS()
-      const acessoP4 = window.location.hostname.toLowerCase() === 'app.p4integra.com.br'
-      const logoUrl = `${window.location.origin}${acessoP4 ? '/p4-integra-logo.png' : '/logo-chame-o-tecnico.png'}`
-      const marca = acessoP4 ? 'P4 Integra' : 'Chame o Técnico'
+      const logoUrl = `${window.location.origin}/logo-chame-o-tecnico.png`
+      const marca = 'Chame o Técnico'
       const numeroOs = escapeHtml(os.numero_os ?? String(os.id))
       const cliente = escapeHtml(os.cliente?.nome ?? '-')
       const equipamento = escapeHtml(

@@ -3,7 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { type FormEvent, useEffect, useState } from 'react'
+import { type FormEvent, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 
 export default function RedefinirSenhaPage() {
@@ -12,11 +12,6 @@ export default function RedefinirSenhaPage() {
   const [confirmacao, setConfirmacao] = useState('')
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
-  const [acessoP4, setAcessoP4] = useState(false)
-
-  useEffect(() => {
-    setAcessoP4(window.location.hostname.toLowerCase() === 'app.p4integra.com.br')
-  }, [])
 
   async function redefinir(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -44,14 +39,14 @@ export default function RedefinirSenhaPage() {
   }
 
   return (
-    <main className={`flex min-h-screen items-center justify-center px-4 py-8 ${acessoP4 ? 'bg-[#e8f3ff]' : 'bg-[#c7d3cf]'}`}>
+    <main className="flex min-h-screen items-center justify-center bg-[#c7d3cf] px-4 py-8">
       <section className="w-full max-w-md rounded-2xl bg-slate-950 p-6 text-white shadow-xl">
         <div className="mb-6 flex items-center gap-4">
           <div className="rounded-xl bg-white p-3">
-            <Image src={acessoP4 ? '/p4-integra-logo.png' : '/logo-ct.png'} alt={acessoP4 ? 'P4 Integra' : 'Chame o Tecnico'} width={120} height={55} className="h-auto w-[120px]" priority />
+            <Image src="/logo-ct.png" alt="Chame o Tecnico" width={120} height={55} className="h-auto w-[120px]" priority />
           </div>
           <div>
-            <p className={`text-xs font-bold uppercase ${acessoP4 ? 'text-cyan-300' : 'text-orange-400'}`}>Seguranca da conta</p>
+            <p className="text-xs font-bold uppercase text-orange-400">Seguranca da conta</p>
             <h1 className="text-2xl font-black">Criar nova senha</h1>
           </div>
         </div>
@@ -62,13 +57,13 @@ export default function RedefinirSenhaPage() {
         <form onSubmit={redefinir} className="space-y-4">
           <label className="block text-sm font-bold text-slate-200">
             Nova senha
-            <input type="password" value={senha} onChange={(event) => setSenha(event.target.value)} required minLength={8} className={`mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-3 text-white outline-none ${acessoP4 ? 'focus:border-cyan-400' : 'focus:border-orange-500'}`} />
+            <input type="password" value={senha} onChange={(event) => setSenha(event.target.value)} required minLength={8} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-3 text-white outline-none focus:border-orange-500" />
           </label>
           <label className="block text-sm font-bold text-slate-200">
             Confirmar nova senha
-            <input type="password" value={confirmacao} onChange={(event) => setConfirmacao(event.target.value)} required minLength={8} className={`mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-3 text-white outline-none ${acessoP4 ? 'focus:border-cyan-400' : 'focus:border-orange-500'}`} />
+            <input type="password" value={confirmacao} onChange={(event) => setConfirmacao(event.target.value)} required minLength={8} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-3 text-white outline-none focus:border-orange-500" />
           </label>
-          <button type="submit" disabled={salvando} className={`w-full rounded-xl px-5 py-3 text-base font-black text-white transition disabled:cursor-not-allowed disabled:opacity-70 ${acessoP4 ? 'bg-blue-600 hover:bg-blue-700' : 'bg-orange-500 hover:bg-orange-600'}`}>
+          <button type="submit" disabled={salvando} className="w-full rounded-xl bg-orange-500 px-5 py-3 text-base font-black text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-70">
             {salvando ? 'Salvando...' : 'Salvar nova senha'}
           </button>
         </form>
