@@ -3,6 +3,14 @@
 
 import { type ChangeEvent, type FormEvent, useEffect, useMemo, useState } from 'react'
 import { adminFetch } from '@/lib/admin-fetch'
+import {
+  ESTADOS_BRASIL,
+  agruparPorEstado,
+  cadastroNovo,
+  formatarDataCadastro,
+  rotuloEstadoTecnico,
+  ufTecnico,
+} from '@/lib/estados-brasil'
 
 type Tecnico = {
   id?: number
@@ -114,6 +122,7 @@ export default function ParceirosPage() {
   const [form, setForm] = useState<FormState>(formInicial)
   const [busca, setBusca] = useState('')
   const [statusFiltro, setStatusFiltro] = useState(getStatusFiltroInicial)
+  const [estadoFiltro, setEstadoFiltro] = useState('TODOS')
   const [loading, setLoading] = useState(true)
   const [salvando, setSalvando] = useState(false)
   const [buscandoCep, setBuscandoCep] = useState(false)
@@ -186,13 +195,29 @@ export default function ParceirosPage() {
         (statusFiltro === 'REPROVADOS' && tecnicoReprovado(item)) ||
         (statusFiltro === 'INATIVOS' && tecnicoInativo(item))
 
-      return bateBusca && bateStatus
+      const bateEstado = estadoFiltro === 'TODOS' || rotuloEstadoTecnico(item.estado) === estadoFiltro
+
+      return bateBusca && bateStatus && bateEstado
     })
-  }, [tecnicos, busca, statusFiltro])
+  }, [tecnicos, busca, statusFiltro, estadoFiltro])
+
+  const estadosDisponiveis = useMemo(() => {
+    const rotulos = new Set(tecnicos.map((item) => rotuloEstadoTecnico(item.estado)))
+    return ['MS', ...[...rotulos].filter((item) => item !== 'MS').sort((a, b) => {
+      if (a === 'Sem estado') return 1
+      if (b === 'Sem estado') return -1
+      return a.localeCompare(b, 'pt-BR')
+    })].filter((item, indice, lista) => lista.indexOf(item) === indice && (item === 'MS' || rotulos.has(item)))
+  }, [tecnicos])
 
   const tecnicosPendentes = useMemo(
-    () => tecnicos.filter((item) => tecnicoPendente(item)).slice(0, 6),
+    () => tecnicos.filter((item) => tecnicoPendente(item)),
     [tecnicos]
+  )
+
+  const pendentesPorEstado = useMemo(
+    () => agruparPorEstado(tecnicosPendentes),
+    [tecnicosPendentes]
   )
 
   async function carregarTecnicos() {
@@ -381,7 +406,7 @@ export default function ParceirosPage() {
       bairro: tecnico.bairro ?? '',
       referencia: '',
       cidade: tecnico.cidade ?? '',
-      estado: tecnico.estado ?? '',
+      estado: ufTecnico(tecnico.estado) || (tecnico.estado ?? '').toUpperCase().slice(0, 2),
       regiaoAtendimento: '',
       especialidades: normalizarEspecialidades(tecnico.especialidades),
       observacoes: tecnico.observacoes ?? '',
@@ -570,6 +595,13 @@ export default function ParceirosPage() {
                 <p className="text-sm text-slate-600">
                   Revise os dados enviados no auto cadastro antes de liberar para as OS.
                 </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {pendentesPorEstado.map((grupo) => (
+                    <span key={grupo.estado} className="rounded-full bg-white px-3 py-1 text-xs font-bold text-amber-900">
+                      {grupo.estado} {grupo.itens.length}
+                    </span>
+                  ))}
+                </div>
               </div>
               <button
                 type="button"
@@ -580,55 +612,71 @@ export default function ParceirosPage() {
               </button>
             </div>
 
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {tecnicosPendentes.map((tecnico) => (
-                <div key={tecnico.id ?? getNomeTecnico(tecnico)} className="rounded-xl bg-white p-4 shadow-sm">
-                  <div className="mb-3 flex items-start justify-between gap-3">
-                    <div>
-                      <p className="font-semibold text-slate-900">{getNomeTecnico(tecnico) || '-'}</p>
-                      <p className="text-xs text-slate-500">{getEmpresaTecnico(tecnico) || 'Sem empresa informada'}</p>
-                    </div>
-                    <StatusBadge status={getStatusTecnico(tecnico)} />
-                  </div>
+            <div className="space-y-4">
+              {pendentesPorEstado.map((grupo) => (
+                <div key={grupo.estado}>
+                  <h3 className="mb-2 text-sm font-black uppercase tracking-wide text-amber-900">
+                    {grupo.estado} · {grupo.itens.length}
+                  </h3>
+                  <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                    {grupo.itens.map((tecnico) => (
+                      <div key={tecnico.id ?? getNomeTecnico(tecnico)} className="rounded-xl bg-white p-4 shadow-sm">
+                        <div className="mb-3 flex items-start justify-between gap-3">
+                          <div>
+                            <p className="font-semibold text-slate-900">{getNomeTecnico(tecnico) || '-'}</p>
+                            <p className="text-xs text-slate-500">{getEmpresaTecnico(tecnico) || 'Sem empresa informada'}</p>
+                          </div>
+                          <div className="flex flex-col items-end gap-1">
+                            <StatusBadge status={getStatusTecnico(tecnico)} />
+                            {cadastroNovo(tecnico.created_at) ? (
+                              <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-black uppercase text-orange-700">Novo</span>
+                            ) : null}
+                          </div>
+                        </div>
 
-                  <div className="space-y-1 text-sm text-slate-600">
-                    <p>{tecnico.whatsapp ?? 'WhatsApp nao informado'}</p>
-                    <p>{formatarEnderecoTecnico(tecnico)}</p>
-                    <p>{formatarEspecialidades(tecnico.especialidades)}</p>
-                  </div>
+                        <div className="space-y-1 text-sm text-slate-600">
+                          <p>Cadastrado em {formatarDataCadastro(tecnico.created_at)}</p>
+                          <p>{rotuloEstadoTecnico(tecnico.estado)} · {tecnico.cidade || 'Cidade não informada'}</p>
+                          <p>{tecnico.whatsapp ?? 'WhatsApp nao informado'}</p>
+                          <p>{formatarEnderecoTecnico(tecnico)}</p>
+                          <p>{formatarEspecialidades(tecnico.especialidades)}</p>
+                        </div>
 
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setTecnicoSelecionado(tecnico)}
-                      className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                    >
-                      Revisar
-                    </button>
-                    {tecnico.whatsapp && (
-                      <a
-                        href={getWhatsappLink(tecnico)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700"
-                      >
-                        WhatsApp
-                      </a>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => alterarStatus(tecnico, 'ATIVO')}
-                      className="rounded-lg bg-orange-500 px-3 py-2 text-xs font-semibold text-white transition hover:bg-orange-600"
-                    >
-                      Aprovar
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => alterarStatus(tecnico, 'REPROVADO')}
-                      className="rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-red-700"
-                    >
-                      Reprovar
-                    </button>
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setTecnicoSelecionado(tecnico)}
+                            className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                          >
+                            Revisar
+                          </button>
+                          {getWhatsappLink(tecnico) && (
+                            <a
+                              href={getWhatsappLink(tecnico)}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                            >
+                              WhatsApp
+                            </a>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => alterarStatus(tecnico, 'ATIVO')}
+                            className="rounded-lg bg-orange-500 px-3 py-2 text-xs font-semibold text-white transition hover:bg-orange-600"
+                          >
+                            Aprovar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => alterarStatus(tecnico, 'REPROVADO')}
+                            className="rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-red-700"
+                          >
+                            Reprovar
+                          </button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
               ))}
@@ -759,7 +807,20 @@ export default function ParceirosPage() {
                 <Input label="Número" name="numero" value={form.numero} onChange={handleChange} />
                 <Input label="Bairro" name="bairro" value={form.bairro} onChange={handleChange} />
                 <Input label="Cidade base" name="cidade" value={form.cidade} onChange={handleChange} />
-                <Input label="Estado" name="estado" value={form.estado} onChange={handleChange} maxLength={2} />
+                <label className="block">
+                  <span className="mb-1 block text-xs font-bold uppercase text-slate-600">Estado</span>
+                  <select
+                    name="estado"
+                    value={form.estado}
+                    onChange={handleChange}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-orange-500"
+                  >
+                    <option value="">Selecione</option>
+                    {ESTADOS_BRASIL.map((item) => (
+                      <option key={item.uf} value={item.uf}>{item.uf} · {item.nome}</option>
+                    ))}
+                  </select>
+                </label>
                 <Input
                   label="Referência"
                   name="referencia"
@@ -836,6 +897,17 @@ export default function ParceirosPage() {
                 <option value="REPROVADOS">Reprovados</option>
                 <option value="INATIVOS">Inativos</option>
               </select>
+
+              <select
+                value={estadoFiltro}
+                onChange={(event) => setEstadoFiltro(event.target.value)}
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-orange-500"
+              >
+                <option value="TODOS">Todos os estados</option>
+                {estadosDisponiveis.map((estado) => (
+                  <option key={estado} value={estado}>{estado}</option>
+                ))}
+              </select>
             </div>
           </div>
 
@@ -844,6 +916,7 @@ export default function ParceirosPage() {
               <thead className="bg-slate-50 text-slate-500">
                 <tr>
                   <th className="px-3 py-2">Nome / Empresa</th>
+                  <th className="px-3 py-2">Cadastro</th>
                   <th className="px-3 py-2">WhatsApp</th>
                   <th className="px-3 py-2">PIX</th>
                   <th className="px-3 py-2">E-mail</th>
@@ -858,7 +931,7 @@ export default function ParceirosPage() {
               <tbody>
                 {loading && (
                   <tr>
-                    <td className="px-4 py-6 text-center text-slate-500" colSpan={9}>
+                    <td className="px-4 py-6 text-center text-slate-500" colSpan={10}>
                       Carregando técnicos...
                     </td>
                   </tr>
@@ -879,6 +952,10 @@ export default function ParceirosPage() {
                       <td className="px-3 py-2 font-medium text-slate-900">
                         <div>{getNomeTecnico(tecnico) || '-'}</div>
                         <div className="text-xs font-normal text-slate-500">{getEmpresaTecnico(tecnico) || '-'}</div>
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap">
+                        <div>{formatarDataCadastro(tecnico.created_at)}</div>
+                        <div className="text-xs text-slate-500">{rotuloEstadoTecnico(tecnico.estado)}</div>
                       </td>
                       <td className="px-3 py-2 whitespace-nowrap">
                         {tecnico.whatsapp ?? '-'}
@@ -955,7 +1032,7 @@ export default function ParceirosPage() {
 
                 {!loading && !tecnicosFiltrados.length && (
                   <tr>
-                    <td className="px-4 py-6 text-center text-slate-500" colSpan={9}>
+                    <td className="px-4 py-6 text-center text-slate-500" colSpan={10}>
                       Nenhum técnico encontrado.
                     </td>
                   </tr>
@@ -977,6 +1054,9 @@ export default function ParceirosPage() {
                   <p className="text-sm text-slate-500">
                     {getEmpresaTecnico(tecnicoSelecionado) || 'Empresa nao informada'}
                   </p>
+                  <p className="mt-1 text-sm font-semibold text-slate-700">
+                    {rotuloEstadoTecnico(tecnicoSelecionado.estado)} · Cadastrado em {formatarDataCadastro(tecnicoSelecionado.created_at)}
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -989,6 +1069,8 @@ export default function ParceirosPage() {
 
               <div className="grid gap-3 md:grid-cols-2">
                 <DetailItem label="Status" value={getStatusTecnico(tecnicoSelecionado)} />
+                <DetailItem label="Estado" value={rotuloEstadoTecnico(tecnicoSelecionado.estado)} />
+                <DetailItem label="Cadastrado em" value={formatarDataCadastro(tecnicoSelecionado.created_at)} />
                 <DetailItem label="CPF/CNPJ" value={tecnicoSelecionado.cnpj} />
                 <DetailItem label="WhatsApp" value={tecnicoSelecionado.whatsapp} />
                 <DetailItem label="E-mail" value={tecnicoSelecionado.email} />
@@ -1017,7 +1099,7 @@ export default function ParceirosPage() {
                 >
                   Editar dados
                 </button>
-                {tecnicoSelecionado.whatsapp && (
+                {getWhatsappLink(tecnicoSelecionado) && (
                   <a
                     href={getWhatsappLink(tecnicoSelecionado)}
                     target="_blank"
@@ -1300,6 +1382,7 @@ function normalizarEspecialidades(valor?: string[] | string | null) {
 
 function getWhatsappLink(tecnico: Tecnico) {
   const telefone = (tecnico.whatsapp ?? '').replace(/\D/g, '')
+  if (telefone.length !== 10 && telefone.length !== 11) return ''
   const mensagem = encodeURIComponent(
     `Ola, ${getNomeTecnico(tecnico) || 'tecnico'}! Aqui e da Chame o Tecnico. Recebemos seu cadastro e estamos revisando seus dados.`
   )

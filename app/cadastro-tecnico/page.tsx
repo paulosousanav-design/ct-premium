@@ -2,6 +2,9 @@
 
 import { type ChangeEvent, type FormEvent, useCallback, useEffect, useState } from 'react'
 import { HomeHeader } from '@/components/home-header'
+import { ESTADOS_BRASIL, formatarDataCadastro } from '@/lib/estados-brasil'
+
+const CAMPO_ARMADILHA = 'empresa_site'
 
 type FormState = {
   nome: string
@@ -62,13 +65,29 @@ export default function CadastroTecnicoPage() {
   const [mensagem, setMensagem] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [buscandoCep, setBuscandoCep] = useState(false)
+  const [desafio, setDesafio] = useState('')
+  const [armadilha, setArmadilha] = useState('')
+  const [desafioPronto, setDesafioPronto] = useState(false)
 
   useEffect(() => {
-    const sucesso = new URLSearchParams(window.location.search).get('sucesso')
-    if (sucesso !== '1') return
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('sucesso') !== '1') return
 
+    const quando = formatarDataCadastro(params.get('em') || new Date().toISOString())
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMensagem('Cadastro recebido. Nossa equipe vai analisar e entrar em contato pelo WhatsApp.')
+    setMensagem(`Cadastro recebido em ${quando}. Nossa equipe vai analisar e entrar em contato pelo WhatsApp.`)
+  }, [])
+
+  useEffect(() => {
+    void fetch('/api/tecnicos/autocadastro', { cache: 'no-store' })
+      .then(async (response) => {
+        const data = (await response.json().catch(() => null)) as { desafio?: string } | null
+        if (response.ok && data?.desafio) {
+          setDesafio(data.desafio)
+          window.setTimeout(() => setDesafioPronto(true), 4000)
+        }
+      })
+      .catch(() => undefined)
   }, [])
 
   const buscarCep = useCallback(async (cep: string) => {
@@ -101,7 +120,7 @@ export default function CadastroTecnicoPage() {
     return () => window.clearTimeout(timer)
   }, [buscarCep, form.cep])
 
-  function handleChange(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
+  function handleChange(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
     const target = event.currentTarget
     const { name, value } = target
 
@@ -171,27 +190,43 @@ export default function CadastroTecnicoPage() {
       return
     }
 
+    if (!desafio || !desafioPronto) {
+      setErro('Aguarde um instante e envie o cadastro novamente.')
+      return
+    }
+
     setEnviando(true)
     try {
       const response = await fetch('/api/tecnicos/autocadastro', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, desafio, [CAMPO_ARMADILHA]: armadilha }),
       })
 
       const data = await response.json().catch(() => null)
       if (!response.ok) throw new Error(data?.error ?? 'Não foi possível enviar seu cadastro.')
 
       const avisos = Array.isArray(data?.avisos) ? data.avisos.join(' ') : ''
+      const quando = formatarDataCadastro(typeof data?.cadastradoEm === 'string' ? data.cadastradoEm : new Date().toISOString())
       setMensagem(
         [
-          'Cadastro recebido. Nossa equipe vai analisar e entrar em contato pelo WhatsApp.',
+          `Cadastro recebido em ${quando}. Nossa equipe vai analisar e entrar em contato pelo WhatsApp.`,
           avisos,
         ]
           .filter(Boolean)
           .join(' ')
       )
       setForm(formInicial)
+      setArmadilha('')
+      const novoDesafio = await fetch('/api/tecnicos/autocadastro', { cache: 'no-store' })
+        .then(async (response) => {
+          const data = (await response.json().catch(() => null)) as { desafio?: string } | null
+          return response.ok ? data?.desafio ?? '' : ''
+        })
+        .catch(() => '')
+      setDesafio(novoDesafio)
+      setDesafioPronto(false)
+      if (novoDesafio) window.setTimeout(() => setDesafioPronto(true), 4000)
     } catch (error) {
       setErro(error instanceof Error ? error.message : 'Erro ao enviar cadastro.')
     } finally {
@@ -214,6 +249,20 @@ export default function CadastroTecnicoPage() {
           </div>
           {erro && <div className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{erro}</div>}
           {mensagem && <div className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{mensagem}</div>}
+          <input type="hidden" name="desafio" value={desafio} />
+          <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+            <label>
+              Site da empresa
+              <input
+                type="text"
+                name={CAMPO_ARMADILHA}
+                value={armadilha}
+                onChange={(event) => setArmadilha(event.target.value)}
+                tabIndex={-1}
+                autoComplete="off"
+              />
+            </label>
+          </div>
 
           <section className="space-y-3">
             <SectionTitle title="Identificação" />
@@ -236,7 +285,20 @@ export default function CadastroTecnicoPage() {
               <Input label="Referência" name="referencia" value={form.referencia} onChange={handleChange} wide />
               <Input label="Bairro" name="bairro" value={form.bairro} onChange={handleChange} />
               <Input label="Cidade base" name="cidade" value={form.cidade} onChange={handleChange} />
-              <Input label="Estado" name="estado" value={form.estado} onChange={handleChange} maxLength={2} />
+              <label className="block">
+                <span className="mb-1 block text-xs font-bold uppercase text-slate-600">Estado</span>
+                <select
+                  name="estado"
+                  value={form.estado}
+                  onChange={handleChange}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#ff6b00]"
+                >
+                  <option value="">Selecione</option>
+                  {ESTADOS_BRASIL.map((item) => (
+                    <option key={item.uf} value={item.uf}>{item.uf} · {item.nome}</option>
+                  ))}
+                </select>
+              </label>
             </div>
           </section>
 

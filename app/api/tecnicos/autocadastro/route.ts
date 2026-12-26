@@ -1,6 +1,15 @@
+import { createHash } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
-import { limitarRotaPublica } from '@/lib/rate-limit'
+import {
+  armadilhaPreenchida,
+  conferirDesafioAutocadastro,
+  criarDesafioAutocadastro,
+  lerDadosAutocadastro,
+  soDigitos,
+  validarAutocadastro,
+} from '@/lib/autocadastro-protecao'
+import { limitarChavePublica, limitarRotaPublica } from '@/lib/rate-limit'
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -26,29 +35,54 @@ async function colunaExiste(
   return !error
 }
 
+export async function GET(request: NextRequest) {
+  const bloqueio = await limitarRotaPublica(request, 'autocadastro-desafio', 20, 3600)
+  if (bloqueio) return bloqueio
+  return NextResponse.json(
+    { desafio: criarDesafioAutocadastro() },
+    { headers: { 'Cache-Control': 'no-store' } }
+  )
+}
+
 export async function POST(request: NextRequest) {
   try {
-    const bloqueio = await limitarRotaPublica(request, 'autocadastro-tecnico', 5, 3600)
+    const bloqueio = await limitarRotaPublica(request, 'autocadastro-tecnico', 3, 3600)
     if (bloqueio) return bloqueio
-    const dados = await lerDadosAutocadastro(request)
-    const body = dados.body
-    const nome = String(body?.nome ?? '').trim()
-    const whatsapp = String(body?.whatsapp ?? '').trim()
-    const empresa = String(body?.empresa ?? '').trim()
-    const chavePix = String(body?.chavePix ?? '').trim()
-    const numero = String(body?.numero ?? '').trim()
-    const referencia = String(body?.referencia ?? '').trim()
-    const especialidades = dados.especialidades
-    const experiencia = String(body?.experiencia ?? '').trim()
+    const dadosBrutos = await lerCorpoAutocadastro(request)
+    const dados = lerDadosAutocadastro(dadosBrutos.body, dadosBrutos.especialidades)
 
-    if (!nome || !whatsapp) {
+    if (armadilhaPreenchida(dados.armadilha)) {
+      return respostaSucesso(dadosBrutos.redirectHtml, request, [], new Date().toISOString())
+    }
+
+    if (!conferirDesafioAutocadastro(dados.desafio)) {
       return NextResponse.json(
-        { error: 'Informe seu nome e WhatsApp.' },
+        { error: 'Atualize a página e envie o cadastro novamente.' },
         { status: 400 }
       )
     }
 
+    const erroValidacao = validarAutocadastro(dados)
+    if (erroValidacao) {
+      return NextResponse.json({ error: erroValidacao }, { status: 400 })
+    }
+
+    const whatsappDigitos = soDigitos(dados.whatsapp)
+    const bloqueioWhatsapp = await limitarChavePublica(
+      `autocadastro-whatsapp:${createHash('sha256').update(whatsappDigitos).digest('hex')}`,
+      2,
+      86400
+    )
+    if (bloqueioWhatsapp) return bloqueioWhatsapp
+
     const supabase = getSupabaseAdmin()
+    if (await whatsappJaCadastrado(supabase, whatsappDigitos)) {
+      return NextResponse.json(
+        { error: 'Este WhatsApp já tem cadastro em análise ou ativo.' },
+        { status: 409 }
+      )
+    }
+
     const { data: organizacao, error: organizacaoError } = await supabase
       .from('saas_organizacoes')
       .select('id')
@@ -60,36 +94,36 @@ export async function POST(request: NextRequest) {
     const avisos: string[] = []
     const payload: Record<string, unknown> = {
       organizacao_id: organizacao.id,
-      responsavel: nome,
-      razao_social: empresa || nome,
-      nome_fantasia: empresa || nome,
-      cnpj: String(body?.cpfCnpj ?? '').trim() || null,
-      whatsapp,
-      email: String(body?.email ?? '').trim() || null,
-      cep: String(body?.cep ?? '').trim() || null,
-      logradouro: String(body?.logradouro ?? '').trim() || null,
-      numero: referencia ? `${numero} - Ref: ${referencia}` : numero || null,
-      bairro: String(body?.bairro ?? '').trim() || null,
-      cidade: String(body?.cidade ?? '').trim() || null,
-      estado: String(body?.estado ?? '').trim() || null,
+      responsavel: dados.nome,
+      razao_social: dados.empresa || dados.nome,
+      nome_fantasia: dados.empresa || dados.nome,
+      cnpj: dados.cpfCnpj || null,
+      whatsapp: dados.whatsapp,
+      email: dados.email || null,
+      cep: dados.cep || null,
+      logradouro: dados.logradouro || null,
+      numero: dados.referencia ? `${dados.numero} - Ref: ${dados.referencia}` : dados.numero || null,
+      bairro: dados.bairro || null,
+      cidade: dados.cidade || null,
+      estado: dados.estado || null,
       status: 'PENDENTE',
     }
 
-    if (chavePix) {
+    if (dados.chavePix) {
       const colunaPixExiste = await colunaExiste(supabase, 'chave_pix')
-      if (colunaPixExiste) payload.chave_pix = chavePix
+      if (colunaPixExiste) payload.chave_pix = dados.chavePix
       else avisos.push("Chave PIX nao salva: falta a coluna 'chave_pix' no Supabase.")
     }
 
-    if (experiencia) {
+    if (dados.experiencia) {
       const colunaObservacoesExiste = await colunaExiste(supabase, 'observacoes')
-      if (colunaObservacoesExiste) payload.observacoes = experiencia
+      if (colunaObservacoesExiste) payload.observacoes = dados.experiencia
       else avisos.push("Experiencia nao salva: falta a coluna 'observacoes' no Supabase.")
     }
 
-    if (especialidades.length > 0) {
+    if (dados.especialidades.length > 0) {
       const colunaEspecialidadesExiste = await colunaExiste(supabase, 'especialidades')
-      if (colunaEspecialidadesExiste) payload.especialidades = especialidades
+      if (colunaEspecialidadesExiste) payload.especialidades = dados.especialidades
       else avisos.push("Especialidades nao salvas: falta a coluna 'especialidades' no Supabase.")
     }
 
@@ -97,14 +131,10 @@ export async function POST(request: NextRequest) {
     if (colunaTipoVinculoExiste) payload.tipo_vinculo = 'TERCEIRIZADO'
     else avisos.push("Tipo de vinculo nao salvo: falta a coluna 'tipo_vinculo' no Supabase.")
 
-    const { error } = await supabase.from('parceiros').insert(payload)
+    const { data: criado, error } = await supabase.from('parceiros').insert(payload).select('created_at').maybeSingle()
     if (error) throw error
 
-    if (dados.redirectHtml) {
-      return NextResponse.redirect(new URL('/cadastro-tecnico?sucesso=1', request.url), { status: 303 })
-    }
-
-    return NextResponse.json({ ok: true, avisos })
+    return respostaSucesso(dadosBrutos.redirectHtml, request, avisos, criado?.created_at ?? new Date().toISOString())
   } catch (error) {
     console.error('Erro no auto cadastro do tecnico:', error)
     return NextResponse.json(
@@ -114,7 +144,32 @@ export async function POST(request: NextRequest) {
   }
 }
 
-async function lerDadosAutocadastro(request: NextRequest) {
+async function whatsappJaCadastrado(
+  supabase: ReturnType<typeof getSupabaseAdmin>,
+  whatsappDigitos: string
+) {
+  const { data, error } = await supabase
+    .from('parceiros')
+    .select('whatsapp, status')
+    .ilike('whatsapp', `%${whatsappDigitos.slice(-8)}%`)
+    .limit(20)
+  if (error) throw error
+  return (data ?? []).some((item) => {
+    const status = String(item.status ?? 'PENDENTE').toUpperCase()
+    return soDigitos(String(item.whatsapp ?? '')) === whatsappDigitos && status !== 'REPROVADO'
+  })
+}
+
+function respostaSucesso(redirectHtml: boolean, request: NextRequest, avisos: string[], cadastradoEm: string) {
+  if (redirectHtml) {
+    const destino = new URL('/cadastro-tecnico?sucesso=1', request.url)
+    destino.searchParams.set('em', cadastradoEm)
+    return NextResponse.redirect(destino, { status: 303 })
+  }
+  return NextResponse.json({ ok: true, avisos, cadastradoEm })
+}
+
+async function lerCorpoAutocadastro(request: NextRequest) {
   const contentType = request.headers.get('content-type') ?? ''
   const accept = request.headers.get('accept') ?? ''
 
@@ -128,7 +183,7 @@ async function lerDadosAutocadastro(request: NextRequest) {
   }
 
   const formData = await request.formData()
-  const body = Object.fromEntries(formData.entries())
+  const body = Object.fromEntries(formData.entries()) as Record<string, unknown>
   const especialidades = formData.getAll('especialidades').map(String).filter(Boolean)
 
   return {

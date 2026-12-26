@@ -493,6 +493,10 @@ export default function PainelTecnicoPage() {
             <PortalNavButton label="Agenda" active={!mostrarCracha && filtroOperacional === 'AGENDADAS'} onClick={() => { setMostrarCracha(false); abrirFiltro('AGENDADAS') }} />
             <PortalNavButton label="Serviços executados" active={!mostrarCracha && abaAtiva === 'executados'} onClick={() => { setMostrarCracha(false); abrirExecutados() }} />
             <PortalNavButton label="Pagamentos" active={!mostrarCracha && abaAtiva === 'pagamentos'} onClick={() => abrirPagamentos()} />
+            <Link href="/tecnico/minha-assistencia" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-3 py-2 text-xs font-bold text-[#07356f] shadow-sm">
+              Minha assistência
+              <span className="rounded-full bg-[#ff6b00] px-1.5 py-0.5 text-[9px] font-black uppercase text-white">Novo</span>
+            </Link>
             <Link href={tecnicoId ? `/tecnico/bancada?tecnico=${encodeURIComponent(tecnicoId)}` : '/tecnico/bancada'} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#ff6b00] px-3 py-2 text-xs font-bold text-white shadow-sm">
               Bancada
               <span className="rounded-full bg-white px-1.5 py-0.5 text-[9px] font-black uppercase text-[#ff6b00]">Novo</span>
@@ -567,6 +571,22 @@ export default function PainelTecnicoPage() {
             </div>
           </div>
         </section>
+
+        <Link
+          href="/tecnico/minha-assistencia"
+          className="relative flex items-center justify-between gap-3 overflow-hidden rounded-xl border border-orange-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+        >
+          <span className="min-w-0">
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-black text-slate-950 sm:text-base">Minha assistência</span>
+              <span className="rounded-full bg-[#ff6b00] px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-white">Novo</span>
+            </span>
+            <span className="mt-1 block text-xs font-semibold leading-5 text-slate-600">
+              Use o portal nos seus próprios serviços: cliente, agenda e OS particular.
+            </span>
+          </span>
+          <span className="shrink-0 rounded-lg bg-[#ff6b00] px-3 py-2 text-xs font-black text-white">Abrir</span>
+        </Link>
 
         <Link
           href={tecnicoId ? `/tecnico/bancada?tecnico=${encodeURIComponent(tecnicoId)}` : '/tecnico/bancada'}
@@ -1035,9 +1055,13 @@ function MobilePortalNav({
   onPagamentos: () => void
 }) {
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-slate-200 bg-white px-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-1 shadow-[0_-4px_18px_rgba(15,23,42,0.08)] sm:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-slate-200 bg-white px-1 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-1 shadow-[0_-4px_18px_rgba(15,23,42,0.08)] sm:hidden">
       <MobileNavButton label="Atendimentos" icon="⌂" active={aba === 'tratamento'} onClick={onAtendimentos} />
       <MobileNavButton label="Executados" icon="✓" active={aba === 'executados'} onClick={onExecutados} />
+      <Link href="/tecnico/minha-assistencia" className="flex min-w-0 flex-col items-center gap-0.5 rounded-lg px-1 py-1.5 text-[9px] font-bold text-slate-500">
+        <span className="text-lg leading-none">＋</span>
+        <span className="truncate">Particular</span>
+      </Link>
       <MobileNavButton label="Pagamentos" icon="$" active={aba === 'pagamentos'} onClick={onPagamentos} />
       <Link href="/tecnico/academia" className="relative flex min-w-0 flex-col items-center gap-0.5 rounded-lg px-1 py-1.5 text-[9px] font-bold text-slate-500">
         <span className="text-lg leading-none">A</span>

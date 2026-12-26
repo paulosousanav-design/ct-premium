@@ -11,11 +11,18 @@ export async function limitarRotaPublica(
   limite: number,
   janelaSegundos: number
 ) {
+  return limitarChavePublica(criarIdentificador(request, namespace), limite, janelaSegundos)
+}
+
+export async function limitarChavePublica(
+  chave: string,
+  limite: number,
+  janelaSegundos: number
+) {
   if (!supabaseUrl || !serviceRoleKey) return null
-  const identificador = criarIdentificador(request, namespace)
   const supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } })
   const { data, error } = await supabase.rpc('verificar_limite_requisicao', {
-    p_chave: identificador,
+    p_chave: chave,
     p_limite: limite,
     p_janela_segundos: janelaSegundos,
   })
