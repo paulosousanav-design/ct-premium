@@ -115,7 +115,7 @@ export default function MinhaAssistenciaPage() {
     setMostrarForm(false)
     setAba('servicos')
     setOsAberta(nova.id)
-    setAviso(`${nova.numero} entrou na sua assistência. Esta demonstração fica só neste navegador.`)
+    setAviso(`${nova.numero} entrou na sua assistência. Os dados ficam só neste aparelho.`)
   }
 
   function atualizarOs(id: string, parcial: Partial<OsAssistencia>) {
@@ -166,7 +166,7 @@ export default function MinhaAssistenciaPage() {
         </header>
 
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-900">
-          Demonstração local. Rede inclusa. Uso particular ainda sem cobrança. Nada disso entra na fila da Chame o Técnico.
+          Os serviços particulares ficam só neste aparelho. A rede continua inclusa e nada disso entra na fila da Chame o Técnico.
         </p>
 
         <section className="grid grid-cols-2 gap-2 sm:grid-cols-4">

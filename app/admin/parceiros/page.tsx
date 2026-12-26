@@ -603,13 +603,6 @@ export default function ParceirosPage() {
                   ))}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setStatusFiltro('PENDENTES')}
-                className="rounded-lg border border-amber-300 bg-white px-4 py-2 text-sm font-semibold text-amber-800 transition hover:bg-amber-100"
-              >
-                Ver todos pendentes
-              </button>
             </div>
 
             <div className="space-y-4">

@@ -495,11 +495,9 @@ export default function PainelTecnicoPage() {
             <PortalNavButton label="Pagamentos" active={!mostrarCracha && abaAtiva === 'pagamentos'} onClick={() => abrirPagamentos()} />
             <Link href="/tecnico/minha-assistencia" className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-white px-3 py-2 text-xs font-bold text-[#07356f] shadow-sm">
               Minha assistência
-              <span className="rounded-full bg-[#ff6b00] px-1.5 py-0.5 text-[9px] font-black uppercase text-white">Novo</span>
             </Link>
             <Link href={tecnicoId ? `/tecnico/bancada?tecnico=${encodeURIComponent(tecnicoId)}` : '/tecnico/bancada'} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#ff6b00] px-3 py-2 text-xs font-bold text-white shadow-sm">
               Bancada
-              <span className="rounded-full bg-white px-1.5 py-0.5 text-[9px] font-black uppercase text-[#ff6b00]">Novo</span>
             </Link>
             {!tecnicoId && <Link href="/tecnico/academia" className={`relative inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold transition hover:bg-slate-800 hover:text-white ${alertaAcademia.novos ? 'bg-[#ff6b00] text-white shadow-sm animate-pulse' : 'text-slate-300'}`}>Academia{alertaAcademia.novos > 0 && <span className="min-w-5 rounded-full bg-red-600 px-1.5 py-0.5 text-center text-[10px] font-black text-white ring-2 ring-slate-950">{alertaAcademia.novos}</span>}</Link>}
             {!tecnicoId && <button type="button" onClick={() => setMostrarCracha((atual) => !atual)} className={`whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold transition ${mostrarCracha ? 'bg-[#ff6b00] text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}`}>Crachá digital</button>}
@@ -579,7 +577,6 @@ export default function PainelTecnicoPage() {
           <span className="min-w-0">
             <span className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-black text-slate-950 sm:text-base">Minha assistência</span>
-              <span className="rounded-full bg-[#ff6b00] px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-white">Novo</span>
             </span>
             <span className="mt-1 block text-xs font-semibold leading-5 text-slate-600">
               Use o portal nos seus próprios serviços: cliente, agenda e OS particular.
@@ -596,7 +593,6 @@ export default function PainelTecnicoPage() {
           <span className="min-w-0">
             <span className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-black sm:text-base">Bancada de diagnóstico</span>
-              <span className="rounded-full bg-[#ff6b00] px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-white">Novo</span>
             </span>
             <span className="mt-1 block text-xs font-semibold leading-5 text-sky-100">
               Códigos LG e TCL de ar-condicionado, geladeira e lava e seca. A leitura fica na OS.
