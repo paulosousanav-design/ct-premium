@@ -5,6 +5,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import QRCode from 'qrcode'
 import { htmlChecklistLinhaBranca } from '@/lib/checklist-linha-branca'
+import { abrirEtiquetaTransporteAdmin } from '@/lib/etiqueta-transporte-impressao'
 import { linkMapa, linkWhatsApp } from '@/lib/tecnico-contato'
 import { adminFetch } from '@/lib/admin-fetch'
 import { type ChangeEvent, type CSSProperties, type FormEvent, useCallback, useEffect, useState } from 'react'
@@ -444,6 +445,12 @@ export default function PainelTecnicoPage() {
     popup.document.close()
   }
 
+  function imprimirEtiquetaTransporte(os: OSItem) {
+    if (!visaoAdmin) return
+    setErro('')
+    abrirEtiquetaTransporteAdmin(os.id)
+  }
+
   async function atualizarAgenda(osId: number, dataHora: string) {
     setAgendaDatas((atual) => ({ ...atual, [String(osId)]: dataHora }))
     await salvarAgendaSistema(osId, dataHora).catch((error) => {
@@ -748,6 +755,16 @@ export default function PainelTecnicoPage() {
                             </button>
                           </div>
                         )}
+
+                        {visaoAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => imprimirEtiquetaTransporte(os)}
+                            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-center text-xs font-bold text-slate-700 transition hover:bg-slate-50 sm:py-2"
+                          >
+                            Imprimir etiqueta de transporte
+                          </button>
+                        )}
                       </div>
                     </article>
                   )
@@ -766,7 +783,9 @@ export default function PainelTecnicoPage() {
                       key={os.id}
                       os={os}
                       tecnicoId={tecnicoId}
+                      visaoAdmin={visaoAdmin}
                       onPrint={() => imprimirOS(os, true)}
+                      onPrintEtiqueta={() => imprimirEtiquetaTransporte(os)}
                     />
                   ))}
                 </div>
@@ -833,11 +852,15 @@ export default function PainelTecnicoPage() {
 function OSExecutadaCard({
   os,
   tecnicoId,
+  visaoAdmin,
   onPrint,
+  onPrintEtiqueta,
 }: {
   os: OSItem
   tecnicoId: string
+  visaoAdmin: boolean
   onPrint: () => void
+  onPrintEtiqueta: () => void
 }) {
   const aguardandoEncerramento = os.status === 'PRONTO_AGUARDANDO_ENTREGA'
 
@@ -882,6 +905,15 @@ function OSExecutadaCard({
           Imprimir OS
         </button>
       </div>
+      {visaoAdmin && (
+        <button
+          type="button"
+          onClick={onPrintEtiqueta}
+          className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-black text-slate-700 transition hover:bg-slate-50"
+        >
+          Imprimir etiqueta de transporte
+        </button>
+      )}
     </article>
   )
 }
