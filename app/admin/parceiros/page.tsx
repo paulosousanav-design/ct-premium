@@ -3,6 +3,7 @@
 
 import { type ChangeEvent, type FormEvent, useEffect, useMemo, useState } from 'react'
 import { adminFetch } from '@/lib/admin-fetch'
+import { mensagemPinPortalTecnico } from '@/lib/mensagem-pin-tecnico'
 import {
   ESTADOS_BRASIL,
   agruparPorEstado,
@@ -1388,15 +1389,7 @@ function getWhatsappPinLink(tecnico: Tecnico, pin: string, login: string) {
   if (!telefone) return ''
 
   const mensagem = encodeURIComponent(
-    [
-      `Ola, ${getNomeTecnico(tecnico) || 'tecnico'}!`,
-      'Seu acesso ao Portal do Tecnico da Chame o Tecnico foi liberado.',
-      '',
-      `Link: ${login}`,
-      `PIN: ${pin}`,
-      '',
-      'Entre com seu WhatsApp cadastrado e este PIN para visualizar suas ordens de servico.',
-    ].join('\n')
+    mensagemPinPortalTecnico(getNomeTecnico(tecnico) || 'tecnico', pin, login)
   )
 
   return `https://wa.me/55${telefone}?text=${mensagem}`
